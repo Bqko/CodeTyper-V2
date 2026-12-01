@@ -35,7 +35,7 @@
       <h1>Snippet library</h1>
       <p>
         Every snippet in CodeType in one place. Pick one to read the code
-        and an explanation of how it works.
+        and an explanation of how it works, then practice typing it.
       </p>
     </section>
 
@@ -230,6 +230,7 @@
     function renderList() {
       const items = visibleItems();
       const container = $('snippet-lists');
+      const records = getAllRecords();   // progress.js
 
       container.innerHTML = '';
 
@@ -254,7 +255,17 @@
 
           button.type = 'button';
           button.dataset.id = item.id;
-          button.appendChild(makeElement('span', 'snippet-item-title', snippetTitle(item.snippet)));
+          const titleBox = makeElement('span', 'snippet-item-title');
+          const record = records[item.id];
+
+          titleBox.appendChild(makeElement('span', 'snippet-item-name', snippetTitle(item.snippet)));
+
+          // Your record for this snippet, if you have finished it.
+          if (record) {
+            titleBox.appendChild(makeElement('span', 'snippet-item-record', '🏆 ' + formatRecord(record)));
+          }
+
+          button.appendChild(titleBox);
           button.appendChild(difficultyBadge(item.difficulty));
           button.addEventListener('click', () => selectSnippet(item.id, true));
 
@@ -442,13 +453,35 @@
       codeView.setAttribute('aria-label', 'Code');
       renderCode(codeView, snippet.code, item.language);
 
+      // "Practice this snippet" opens practice.html with this exact snippet
+      // (practice.html reads the id from the address, e.g. #python-hard-2).
+      const practiceLink = makeElement('a', 'btn btn-primary practice-btn', 'Practice this snippet');
+
+      practiceLink.href = 'practice.html#' + item.id;
+
+      const actions = makeElement('div', 'code-box-actions');
+
+      actions.append(makeCopyButton(snippet.code), practiceLink);
+
       bar.append(
         makeElement('span', '', lineCount + (lineCount === 1 ? ' line' : ' lines')),
-        makeCopyButton(snippet.code)
+        actions
       );
       codeBox.append(bar, codeView);
 
       detail.append(head, codeBox);
+
+      // Your record for this snippet (best WPM and fastest time).
+      const record = getSnippetRecord(item.id);   // progress.js
+      const recordBox = makeElement('p', 'detail-record');
+
+      if (record) {
+        recordBox.append('🏆 Your record: ', makeElement('b', '', formatRecord(record)));
+      } else {
+        recordBox.textContent = '🏆 No record yet. Practice this snippet to set one.';
+      }
+
+      detail.append(recordBox);
 
       // The explanation (snippets without one just show the code).
       if (snippet.summary) {

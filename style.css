@@ -504,8 +504,11 @@ nav {
      PRESERVE CODE FORMATTING
      -------------------------------------------------------- */
 
-  /* Keeps spaces and line breaks in the code. */
-  white-space: pre-wrap;
+  /* Keeps spaces and line breaks in the code EXACTLY as written.
+     "pre" (not "pre-wrap") means a long line is never folded onto a
+     new line when it runs out of space: the box scrolls sideways
+     instead, and the layout of the snippet never changes while typing. */
+  white-space: pre;
 
   /* Prevents long words/code from being broken unnecessarily. */
   overflow-wrap: normal;
@@ -527,6 +530,12 @@ nav {
 
   /* Gives the code box a minimum height. */
   min-height: 9em;
+
+  /* A long snippet (30+ lines) used to make the box taller than the
+     screen, so the line you were typing ended up below the fold and the
+     page did not follow. Now the box has a maximum height and scrolls
+     inside itself, following the caret line by line. */
+  max-height: clamp(14rem, calc(100vh - 19rem), 36rem);
 }
 
 
@@ -578,10 +587,367 @@ nav {
   font-size: 0.7em;
   opacity: 0.65;
   visibility: hidden;
+
+  /* Takes NO space in the line. Before, this hidden marker still
+     used up width at the end of every line, which made lines that
+     were nearly full jump onto a new line. */
+  display: inline-block;
+  width: 0;
+  overflow: visible;
+  white-space: nowrap;
 }
 
 .code-display span.incorrect .enter-marker {
   visibility: visible;
+}
+
+
+/* ==========================================================
+   12b. MISTAKE GUARD
+   If the player keeps typing after a mistake, the wrong character
+   starts to pulse and a warning appears. Further down the line,
+   typing is locked until the mistake is fixed with Backspace.
+   ========================================================== */
+
+.code-display span.mistake-flag {
+  outline: 2px solid var(--error);
+  outline-offset: 1px;
+  animation: mistake-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes mistake-pulse {
+  0%, 100% { background: color-mix(in srgb, var(--error) 15%, transparent); }
+  50%      { background: color-mix(in srgb, var(--error) 55%, transparent); }
+}
+
+.mistake-alert {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  z-index: 3;
+
+  max-width: calc(100% - 2rem);
+  padding: 0.55rem 1rem;
+
+  border: 1px solid var(--error);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--error);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.mistake-alert.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Locked: the player has to press Backspace now. */
+.mistake-alert.locked {
+  background: var(--error);
+  color: #fff;
+  animation: mistake-shake 0.3s ease;
+}
+
+@keyframes mistake-shake {
+  0%, 100% { margin-left: 0; }
+  25%      { margin-left: -6px; }
+  75%      { margin-left: 6px; }
+}
+
+
+/* ==========================================================
+   12c. MISTAKES PANEL + SHOW MISTAKES
+   After a run, a panel next to the snippet breaks the mistakes down,
+   and its "Show mistakes" button marks every letter that
+   was typed wrong. The marks flash a few times, then stay on.
+   A badge like "3x" shows letters that were wrong more than once.
+   ========================================================== */
+
+/* ---------- Layout: snippet on the left, panel on the right ---------- */
+
+.practice-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.practice-main {
+  min-width: 0;
+}
+
+/* On wide screens the page grows a little so the code box keeps
+   (almost) its normal width when the panel appears. On smaller
+   screens the panel simply goes under the snippet. */
+@media (min-width: 1001px) {
+  .practice-layout.has-panel {
+    grid-template-columns: minmax(0, 1fr) 300px;
+
+    /* Centered on the page, wider than the normal column. */
+    width: min(1200px, calc(100vw - 4rem));
+    margin-left: calc((100% - min(1200px, 100vw - 4rem)) / 2);
+  }
+
+  /* The panel stays in view while you scroll through the results. */
+  .practice-layout.has-panel .mistakes-panel {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+}
+
+
+/* ---------- The mistakes panel ---------- */
+
+.mistakes-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+
+  padding: 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+
+  text-align: left;
+  animation: mp-in 0.3s ease-out;
+}
+
+.mistakes-panel[hidden] {
+  display: none;
+}
+
+@keyframes mp-in {
+  from { opacity: 0; transform: translateX(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.mp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.mp-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.mp-summary {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.mp-section {
+  /* The page has a general rule for <section> (centred, max width,
+     2rem side padding). Reset it here, or the panel's sections end up
+     indented and squeezed. */
+  max-width: none;
+  margin: 0;
+  padding: 1rem 0 0;
+
+  border-top: 1px solid var(--rule);
+}
+
+.mp-heading {
+  margin: 0 0 0.25rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.mp-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* Breakdown rows: a label, a number and a bar. */
+.mp-row {
+  margin-bottom: 0.7rem;
+}
+
+.mp-row-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.mp-row-value {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mp-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rule) 70%, transparent);
+  overflow: hidden;
+}
+
+.mp-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--error);
+}
+
+/* "Should have been -> you typed" rows. */
+.mp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mp-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+
+.mp-key {
+  display: inline-block;
+  min-width: 1.9rem;
+  padding: 0.15rem 0.45rem;
+
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--rule) 25%, transparent);
+
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--ink);
+}
+
+.mp-key-word {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+}
+
+.mp-arrow {
+  color: var(--ink-soft);
+}
+
+.mp-times {
+  margin-left: auto;
+  color: var(--error);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.mp-more {
+  padding-top: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+
+/* The red edge colour is a registered property so that it can flash. */
+@property --mistake-edge {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: #C0392B;
+}
+
+/* Every wrong letter: tinted background + a top and bottom edge. The
+   edges are inset shadows, so they never change the text layout. */
+.code-display span.mistake-spot {
+  --mistake-edge: var(--error);
+
+  position: relative;
+  background: color-mix(in srgb, var(--error) 30%, transparent);
+  box-shadow:
+    inset 0 2px 0 var(--mistake-edge),
+    inset 0 -2px 0 var(--mistake-edge);
+
+  animation: mistake-spot-flash 0.5s ease-in-out 6;
+}
+
+/* First letter of a row of wrong letters: adds the left edge. */
+.code-display span.mistake-spot.mistake-start {
+  border-radius: 4px 0 0 4px;
+  box-shadow:
+    inset 0 2px 0 var(--mistake-edge),
+    inset 0 -2px 0 var(--mistake-edge),
+    inset 2px 0 0 var(--mistake-edge);
+}
+
+/* Last letter of a row: adds the right edge. */
+.code-display span.mistake-spot.mistake-end {
+  border-radius: 0 4px 4px 0;
+  box-shadow:
+    inset 0 2px 0 var(--mistake-edge),
+    inset 0 -2px 0 var(--mistake-edge),
+    inset -2px 0 0 var(--mistake-edge);
+}
+
+/* A single wrong letter is both first and last: a full rectangle. */
+.code-display span.mistake-spot.mistake-start.mistake-end {
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 0 var(--mistake-edge),
+    inset 0 -2px 0 var(--mistake-edge),
+    inset 2px 0 0 var(--mistake-edge),
+    inset -2px 0 0 var(--mistake-edge);
+}
+
+@keyframes mistake-spot-flash {
+  0%, 100% {
+    background: color-mix(in srgb, var(--error) 30%, transparent);
+    --mistake-edge: var(--error);
+  }
+  50% {
+    background: color-mix(in srgb, var(--error) 85%, transparent);
+    --mistake-edge: transparent;
+  }
+}
+
+/* How many times that letter was wrong (only when more than once). */
+.code-display span.mistake-spot[data-mistakes]::after {
+  content: attr(data-mistakes) "\00d7";
+
+  position: absolute;
+  top: -0.9em;
+  left: 50%;
+  transform: translateX(-50%);
+
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: var(--error);
+  color: #fff;
+
+  font-family: var(--sans, system-ui, sans-serif);
+  font-size: 0.6em;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A wrong Enter has no visible width, so show its marker and give it
+   room, so the rectangle has something to surround. */
+.code-display span.mistake-spot .enter-marker {
+  visibility: visible;
+  color: var(--error);
+  width: auto;
+  padding: 0 0.25em;
 }
 
 
@@ -783,6 +1149,12 @@ nav {
 
 /* The statistics sit side by side in one row
    (they wrap onto a second row if there is not enough space). */
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .result-stats {
   display: flex;
   flex-wrap: wrap;
@@ -1028,7 +1400,7 @@ nav {
    15C. RANK REVEAL
    The game-style rank at the top of the results panel.
    JavaScript sets data-tier on #result (grandma, slow, average,
-   good, great or master) and the --reveal delay on #result-rank,
+   good, great, master or inhumane) and the --reveal delay on #result-rank,
    and CSS does the rest. Reduced motion turns all of it off.
    ========================================================== */
 
@@ -3492,4 +3864,178 @@ a.btn {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ---------- Snippets page: Copy + Practice buttons ---------- */
+
+
+.code-box-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+a.practice-btn {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+
+/* ---------- Snippet records (WPM + time) ---------- */
+
+/* Above the typing stats on the Practice page. */
+.record-line {
+  margin: 0 0 0.5rem;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.record-line b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* On the results screen. */
+.record-result {
+  margin: 1rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.record-result:empty {
+  display: none;
+}
+
+.record-result.is-new {
+  color: var(--stamp);
+  font-weight: 600;
+}
+
+/* Snippets page: record under the title in the list. */
+.snippet-item-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.snippet-item-record {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+/* Snippets page: record under the code box. */
+.detail-record {
+  margin: 0.75rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.detail-record b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+
+/* ==========================================================
+   INHUMANE RANK (100+ WPM)
+   A hot-pink / red look with a glitchy arrival, so it feels
+   different from Master's gold.
+   ========================================================== */
+
+[data-tier="inhumane"],
+.achievement[data-tier="inhumane"],
+.achievement-glow[data-tier="inhumane"] {
+  --inhuman: #ff2d5f;
+}
+
+[data-tier="inhumane"] .rank-title { color: var(--inhuman); }
+.achievement[data-tier="inhumane"] { --accent: var(--inhuman); }
+
+/* The picture glitches in, then the whole block shakes harder than Master. */
+[data-tier="inhumane"] .rank-art {
+  animation: rank-glitch-in 0.7s steps(1, end) var(--reveal, 0.9s) backwards;
+}
+
+@keyframes rank-glitch-in {
+  0%   { opacity: 0; transform: scale(2.6) skewX(20deg); }
+  15%  { opacity: 1; transform: scale(1.4) skewX(-14deg) translateX(-10px); }
+  30%  { opacity: 0.2; transform: scale(1.1) skewX(10deg) translateX(8px); }
+  45%  { opacity: 1; transform: scale(1.2) skewX(-6deg); }
+  60%  { opacity: 0.5; transform: scale(0.94) translateX(-5px); }
+  75%  { opacity: 1; transform: scale(1.04) translateX(3px); }
+  100% { opacity: 1; transform: none; }
+}
+
+[data-tier="inhumane"] .result-rank {
+  animation: rank-shake-hard 0.7s ease-in-out calc(var(--reveal, 0.9s) + 0.2s);
+}
+
+@keyframes rank-shake-hard {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-10px, 3px); }
+  25% { transform: translate(9px, -4px); }
+  40% { transform: translate(-8px, 2px); }
+  55% { transform: translate(6px, -2px); }
+  70% { transform: translate(-4px, 1px); }
+  85% { transform: translate(2px, 0); }
+}
+
+/* After arriving: the robot hovers with a pink glow and now and then twitches. */
+[data-tier="inhumane"] .rank-img {
+  animation:
+    rank-float 2.2s ease-in-out calc(var(--reveal, 0.9s) + 0.7s) infinite,
+    rank-twitch 3.5s steps(1, end) calc(var(--reveal, 0.9s) + 1.5s) infinite;
+  filter: drop-shadow(0 0 16px color-mix(in srgb, var(--inhuman) 80%, transparent));
+}
+
+@keyframes rank-twitch {
+  0%, 92%, 100% { translate: 0 0; }
+  93% { translate: -4px 1px; }
+  95% { translate: 5px -1px; }
+  97% { translate: -2px 0; }
+}
+
+/* Spinning red rays behind the picture. */
+[data-tier="inhumane"] .rank-art::before {
+  content: "";
+  position: absolute;
+  inset: -60px;
+  z-index: -1;
+  border-radius: 50%;
+
+  background: repeating-conic-gradient(
+    color-mix(in srgb, var(--inhuman) 45%, transparent) 0deg 6deg,
+    transparent 6deg 20deg
+  );
+
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+
+  animation:
+    rank-rays-in 0.6s ease-out var(--reveal, 0.9s) backwards,
+    rank-spin 9s linear var(--reveal, 0.9s) infinite;
+}
+
+[data-tier="inhumane"] .rank-title {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+
+  animation:
+    rank-fade-up 0.5s ease-out calc(var(--reveal, 0.9s) + 0.15s) backwards,
+    rank-glow-pink 1.6s ease-in-out calc(var(--reveal, 0.9s) + 0.8s) infinite;
+}
+
+@keyframes rank-glow-pink {
+  0%, 100% { text-shadow: 0 0 6px color-mix(in srgb, var(--inhuman) 35%, transparent); }
+  50%      { text-shadow: 0 0 24px color-mix(in srgb, var(--inhuman) 90%, transparent); }
+}
+
+/* Pink glow around the screen edges when the achievement banner appears. */
+.achievement-glow[data-tier="inhumane"] {
+  box-shadow: inset 0 0 160px 24px color-mix(in srgb, var(--inhuman) 60%, transparent);
 }

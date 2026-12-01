@@ -74,6 +74,9 @@
       </button>
     </div>
 
+    <!-- Your record for the snippet that is open (WPM and time) -->
+    <p class="record-line" id="record-line"></p>
+
     <!-- Live typing statistics -->
     <div class="stats">
       <span class="stat">Time: <b id="stat-time">0.0s</b></span>
@@ -82,9 +85,16 @@
       <span class="stat">Errors: <b id="stat-errors">0</b></span>
     </div>
 
+    <!-- Snippet on the left; the mistakes panel appears on the right after a run -->
+    <div class="practice-layout" id="practice-layout">
+    <div class="practice-main">
+
     <!-- Code the user has to type -->
     <div class="code-wrap">
       <pre class="code-display" id="code-display" tabindex="0" aria-label="Code to type"></pre>
+
+      <!-- Appears when the player keeps typing after a mistake -->
+      <div class="mistake-alert" id="mistake-alert" role="alert"></div>
       <div class="overlay" id="overlay">
         <strong>Click here, then start typing</strong>
         <span>The timer starts on your first keystroke</span>
@@ -142,7 +152,14 @@
         <div><div class="n" id="r-time">0.0s</div><div class="l">TIME</div></div>
         <div><div class="n" id="r-errors">0</div><div class="l">ERRORS</div></div>
       </div>
-      <button id="try-again" class="btn-primary">Try Another</button>
+      <p class="record-result" id="record-result"></p>
+      <div class="result-actions">
+        <button id="retry" class="btn-secondary"
+                title="Type this same snippet again from the start">
+          ↻ Retry
+        </button>
+        <button id="try-again" class="btn-primary">Try Another</button>
+      </div>
 
       <!-- Speed-over-time chart (drawn by JavaScript when you finish) -->
       <div class="result-chart" id="result-chart" hidden>
@@ -165,6 +182,38 @@
              aria-label="Explanation of the code" hidden></div>
       </div>
     </div>
+
+    </div><!-- /practice-main -->
+
+    <!-- Mistakes panel: shown after a run that had at least one mistake -->
+    <aside class="mistakes-panel" id="mistakes-panel" hidden
+           aria-label="Mistakes in this run">
+      <div class="mp-head">
+        <h2 class="mp-title">Mistakes</h2>
+        <span class="mp-summary" id="mistakes-summary"></span>
+      </div>
+
+      <!-- Flashes the wrong letters inside the snippet -->
+      <button id="mistakes-toggle" class="btn-secondary"
+              aria-pressed="false">
+        🎯 Show mistakes
+      </button>
+
+      <section class="mp-section">
+        <h3 class="mp-heading">What kind of mistakes</h3>
+        <p class="mp-note" id="mistakes-breakdown-note"></p>
+        <div id="mistakes-breakdown"></div>
+      </section>
+
+      <section class="mp-section">
+        <h3 class="mp-heading">What you typed instead</h3>
+        <p class="mp-note">Should have been &rarr; you typed</p>
+        <ul class="mp-list" id="mistakes-confusions"></ul>
+      </section>
+    </aside>
+
+    </div><!-- /practice-layout -->
+
   </main>
 
   <!-- ==================== FOOTER ==================== -->
@@ -383,6 +432,24 @@
 
 
     /*
+    * How many times each character of the snippet was typed WRONG.
+    * One number per character (same index as `spans`). Like errorCount,
+    * it never goes down on Backspace, so corrected mistakes are still
+    * remembered for the "Show mistakes" button after the run.
+    */
+    let mistakeCounts = [];
+
+
+    /*
+    * Every wrong keystroke, in order: { index, expected, typed }.
+    * Used by the mistakes panel ("what you typed instead" and the
+    * breakdown by kind of character). Like mistakeCounts, it is never
+    * shortened by Backspace.
+    */
+    let mistakeLog = [];
+
+
+    /*
     * Auto-indent setting (checkbox in the controls).
     * Saved in localStorage; on by default.
     */
@@ -396,6 +463,413 @@
     */
     const emojiBox = $('emoji-toggle');
     emojiBox.checked = localStorage.getItem('emojis') !== 'off';
+
+
+    /*
+    * Auto-show mistakes setting. When on, the wrong letters are marked in
+    * the code as soon as a run ends. There is no checkbox: the "Show / Hide
+    * mistakes" button in the mistakes panel is the switch, and it remembers
+    * your last choice. Saved in localStorage; on by default.
+    */
+    const autoMistakesOn = () => localStorage.getItem('autoMistakes') !== 'off';
+
+
+    /*
+    * MISTAKE GUARD
+    *
+    * After a wrong character, the player may keep typing, but only so far:
+    *
+    *   MISTAKE_WARN_AT  letters typed after the mistake -> the wrong
+    *                    character pulses and a warning is shown.
+    *   MISTAKE_LOCK_AT  letters typed after the mistake -> typing is
+    *                    locked. Only Backspace works until the mistake
+    *                    is fixed, so the snippet can't be finished.
+    *
+    * Change these two numbers to make the rule stricter or looser.
+    */
+    const MISTAKE_WARN_AT = 10;
+    const MISTAKE_LOCK_AT = 15;
+
+    const mistakeAlert = $('mistake-alert');
+    let flaggedSpan = null;
+
+
+    /* How many letters have been typed AFTER the oldest wrong one. */
+    function lettersSinceMistake() {
+      const firstWrong = typedResults.indexOf(false);
+
+      if (firstWrong === -1) return 0;
+
+      return position - firstWrong - 1;
+    }
+
+
+    function isTypingLocked() {
+      return lettersSinceMistake() >= MISTAKE_LOCK_AT;
+    }
+
+
+    /* Shows, locks or hides the warning. Called after every keystroke. */
+    function updateMistakeGuard() {
+      if (flaggedSpan) {
+        flaggedSpan.classList.remove('mistake-flag');
+        flaggedSpan = null;
+      }
+
+      const since = lettersSinceMistake();
+
+      if (finished || since < MISTAKE_WARN_AT) {
+        mistakeAlert.classList.remove('show', 'locked');
+        return;
+      }
+
+      // Point at the oldest wrong character.
+      flaggedSpan = spans[typedResults.indexOf(false)];
+      flaggedSpan.classList.add('mistake-flag');
+
+      const locked = since >= MISTAKE_LOCK_AT;
+      const wasLocked = mistakeAlert.classList.contains('locked');
+
+      mistakeAlert.textContent = locked
+        ? 'Typing is locked. Press Backspace and fix the mistake to continue.'
+        : 'You made a mistake ' + since + ' letters ago. ' +
+          'Press Backspace and correct it, or you can\'t finish.';
+
+      mistakeAlert.classList.add('show');
+      mistakeAlert.classList.toggle('locked', locked);
+
+      // Restart the shake each time the player tries to type while locked.
+      if (locked && wasLocked) {
+        mistakeAlert.style.animation = 'none';
+        void mistakeAlert.offsetWidth;
+        mistakeAlert.style.animation = '';
+      }
+    }
+
+
+    /*
+    * MISTAKES PANEL (after finishing)
+    *
+    * Appears to the right of the snippet when the run had at least one
+    * mistake. It shows:
+    *   - a breakdown of WHAT KIND of characters were mistyped,
+    *   - what the player typed instead (expected -> typed),
+    *   - a button that flashes the wrong letters inside the snippet.
+    *     Letters that were wrong more than once get a badge like "3x",
+    *     and hovering a letter tells what was expected and what was typed.
+    */
+    const practiceLayout = $('practice-layout');
+    const mistakesPanel = $('mistakes-panel');
+    const mistakesButton = $('mistakes-toggle');
+    const mistakesSummary = $('mistakes-summary');
+    const breakdownBox = $('mistakes-breakdown');
+    const breakdownNote = $('mistakes-breakdown-note');
+    const confusionList = $('mistakes-confusions');
+
+    const MISTAKES_LABEL_CLOSED = '🎯 Show mistakes';
+    const MISTAKES_LABEL_OPEN = 'Hide mistakes';
+
+    // How many "typed instead" rows to list before "+N more".
+    const MAX_CONFUSIONS = 8;
+
+    const MISTAKE_CATEGORIES = [
+      { id: 'bracket', label: 'Brackets' },
+      { id: 'symbol',  label: 'Symbols & punctuation' },
+      { id: 'letter',  label: 'Letters' },
+      { id: 'number',  label: 'Numbers' },
+      { id: 'space',   label: 'Spaces & indentation' },
+      { id: 'enter',   label: 'Line breaks' }
+    ];
+
+
+    /* Which kind of character this is (decides the breakdown row). */
+    function mistakeCategory(ch) {
+      if (ch === '\n') return 'enter';
+      if (ch === ' ' || ch === '\t') return 'space';
+      if (/[A-Za-z]/.test(ch)) return 'letter';
+      if (/[0-9]/.test(ch)) return 'number';
+      if (/[(){}\[\]<>]/.test(ch)) return 'bracket';
+      return 'symbol';
+    }
+
+
+    /* Readable name for a character (spaces and Enter are invisible). */
+    function charLabel(ch) {
+      if (ch === '\n') return 'Enter';
+      if (ch === ' ') return 'space';
+      if (ch === '\t') return 'tab';
+      return ch;
+    }
+
+
+    /* Same, but wrapped in quotes when it is a normal character. */
+    function charQuoted(ch) {
+      return /\s/.test(ch) ? charLabel(ch) : '\u201C' + ch + '\u201D';
+    }
+
+
+    /* Hover text for one wrong letter in the snippet. */
+    function mistakeTooltip(index) {
+      const typedBy = new Map();
+
+      mistakeLog.forEach(m => {
+        if (m.index === index) {
+          typedBy.set(m.typed, (typedBy.get(m.typed) || 0) + 1);
+        }
+      });
+
+      const parts = [...typedBy].map(([ch, n]) =>
+        charQuoted(ch) + (n > 1 ? ' \u00D7' + n : '')
+      );
+
+      return 'Expected ' + charQuoted(target[index]) +
+             ', you typed ' + parts.join(', ');
+    }
+
+
+    /* A small keyboard-key style label for a character. */
+    function keyLabel(ch) {
+      const key = document.createElement('kbd');
+      key.className = 'mp-key';
+      key.textContent = charLabel(ch);
+
+      if (/\s/.test(ch)) key.classList.add('mp-key-word');
+
+      return key;
+    }
+
+
+    function renderBreakdown() {
+      const counts = {};
+
+      mistakeLog.forEach(m => {
+        const id = mistakeCategory(m.expected);
+        counts[id] = (counts[id] || 0) + 1;
+      });
+
+      const total = mistakeLog.length;
+
+      const rows = MISTAKE_CATEGORIES
+        .filter(c => counts[c.id])
+        .sort((a, b) => counts[b.id] - counts[a.id]);
+
+      breakdownBox.innerHTML = '';
+
+      rows.forEach(c => {
+        const percent = Math.round((counts[c.id] / total) * 100);
+
+        const row = document.createElement('div');
+        row.className = 'mp-row';
+
+        const top = document.createElement('div');
+        top.className = 'mp-row-top';
+
+        const name = document.createElement('span');
+        name.textContent = c.label;
+
+        const value = document.createElement('span');
+        value.className = 'mp-row-value';
+        value.textContent = percent + '% \u00B7 ' + counts[c.id];
+
+        top.append(name, value);
+
+        const bar = document.createElement('div');
+        bar.className = 'mp-bar';
+
+        const fill = document.createElement('div');
+        fill.className = 'mp-bar-fill';
+        fill.style.width = percent + '%';
+
+        bar.appendChild(fill);
+        row.append(top, bar);
+        breakdownBox.appendChild(row);
+      });
+
+      // One sentence that sums it up.
+      const best = rows[0];
+      const bestPercent = Math.round((counts[best.id] / total) * 100);
+      const bestName = best.label.toLowerCase();
+
+      if (rows.length === 1) {
+        breakdownNote.textContent =
+          'All of your mistakes were on ' + bestName + '.';
+      } else if (bestPercent >= 50) {
+        breakdownNote.textContent =
+          'Most of your mistakes (' + bestPercent + '%) were on ' +
+          bestName + '.';
+      } else {
+        breakdownNote.textContent =
+          'Your mistakes were spread out. The most were on ' +
+          bestName + ' (' + bestPercent + '%).';
+      }
+    }
+
+
+    function renderConfusions() {
+      const groups = new Map();
+
+      mistakeLog.forEach(m => {
+        const key = m.expected + '\u0000' + m.typed;
+
+        if (!groups.has(key)) {
+          groups.set(key, { expected: m.expected, typed: m.typed, count: 0 });
+        }
+
+        groups.get(key).count++;
+      });
+
+      // Most frequent first (Array.sort is stable, so ties keep typing order).
+      const list = [...groups.values()].sort((a, b) => b.count - a.count);
+
+      confusionList.innerHTML = '';
+
+      list.slice(0, MAX_CONFUSIONS).forEach(g => {
+        const li = document.createElement('li');
+        li.className = 'mp-item';
+        li.setAttribute(
+          'aria-label',
+          'Expected ' + charLabel(g.expected) + ', typed ' +
+          charLabel(g.typed) + ', ' + g.count +
+          (g.count === 1 ? ' time' : ' times')
+        );
+
+        const arrow = document.createElement('span');
+        arrow.className = 'mp-arrow';
+        arrow.textContent = '\u2192';
+
+        const times = document.createElement('span');
+        times.className = 'mp-times';
+        times.textContent = g.count > 1 ? '\u00D7' + g.count : '';
+
+        li.append(keyLabel(g.expected), arrow, keyLabel(g.typed), times);
+        confusionList.appendChild(li);
+      });
+
+      if (list.length > MAX_CONFUSIONS) {
+        const more = document.createElement('li');
+        more.className = 'mp-more';
+        more.textContent = '+' + (list.length - MAX_CONFUSIONS) + ' more';
+        confusionList.appendChild(more);
+      }
+    }
+
+
+    function clearMistakeMarks() {
+      spans.forEach(s => {
+        s.classList.remove('mistake-spot', 'mistake-start', 'mistake-end');
+        s.removeAttribute('title');
+        delete s.dataset.mistakes;
+      });
+    }
+
+
+    /* Hides the panel and removes the marks (used when a snippet loads). */
+    function resetMistakeReview() {
+      mistakesPanel.hidden = true;
+      practiceLayout.classList.remove('has-panel');
+
+      mistakesSummary.textContent = '';
+      breakdownBox.innerHTML = '';
+      breakdownNote.textContent = '';
+      confusionList.innerHTML = '';
+
+      mistakesButton.setAttribute('aria-pressed', 'false');
+      mistakesButton.textContent = MISTAKES_LABEL_CLOSED;
+
+      clearMistakeMarks();
+    }
+
+
+    /* Called when the run finishes: fills and shows the panel if needed. */
+    function prepareMistakeReview() {
+      if (mistakeLog.length === 0) return;
+
+      const spots = mistakeCounts.filter(n => n > 0).length;
+      const total = mistakeLog.length;
+
+      mistakesSummary.textContent =
+        total + (total === 1 ? ' mistake' : ' mistakes') +
+        ' on ' + spots + (spots === 1 ? ' letter' : ' letters');
+
+      renderBreakdown();
+      renderConfusions();
+
+      mistakesPanel.hidden = false;
+      practiceLayout.classList.add('has-panel');
+
+      // Mark the wrong letters straight away unless the player turned it off.
+      if (autoMistakesOn()) setMistakeMarks(true);
+    }
+
+
+    /* Shows or hides the marks on the wrong letters, and keeps the
+       "Show mistakes" button in step with it. Waits one frame so the
+       panel has its final size and the flash always restarts. */
+    function setMistakeMarks(on) {
+      clearMistakeMarks();
+
+      mistakesButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+      mistakesButton.textContent = on ? MISTAKES_LABEL_OPEN : MISTAKES_LABEL_CLOSED;
+
+      if (!on) return;
+
+      requestAnimationFrame(() => {
+        // Skip if a new snippet was loaded in the meantime.
+        if (finished && !mistakesPanel.hidden) showMistakes();
+      });
+    }
+
+
+    function showMistakes() {
+      let first = null;
+
+      const wrong = (i) => i >= 0 && i < spans.length && mistakeCounts[i] > 0;
+
+      spans.forEach((s, i) => {
+        const count = mistakeCounts[i];
+
+        if (!count) return;
+
+        // Adding the class again restarts the flash animation.
+        s.classList.add('mistake-spot');
+        s.title = mistakeTooltip(i);
+
+        /*
+        * Wrong letters that sit next to each other form ONE rectangle:
+        * the first letter of the row gets the left edge, the last gets
+        * the right edge, and the ones in between only get top/bottom.
+        * A line break always ends a rectangle (the next line starts a
+        * new one).
+        */
+        const joinedToPrevious = wrong(i - 1) && target[i - 1] !== '\n';
+        const joinedToNext = wrong(i + 1) && target[i] !== '\n';
+
+        if (!joinedToPrevious) s.classList.add('mistake-start');
+        if (!joinedToNext) s.classList.add('mistake-end');
+
+        if (count > 1) {
+          s.dataset.mistakes = count;
+        }
+
+        if (!first) first = s;
+      });
+
+      // Scroll the code box (not the page) so the first mistake is visible.
+      if (first) {
+        display.scrollLeft = Math.max(0, first.offsetLeft - 60);
+        display.scrollTop = Math.max(0, first.offsetTop - 40);
+      }
+    }
+
+
+    mistakesButton.addEventListener('click', () => {
+      const opening = mistakesButton.getAttribute('aria-pressed') !== 'true';
+
+      setMistakeMarks(opening);
+
+      // Remember the choice: hiding them means they stay hidden next time.
+      localStorage.setItem('autoMistakes', opening ? 'on' : 'off');
+    });
 
 
     /* ==========================================================
@@ -418,9 +892,41 @@
             spans[spans.length - 1].after(caret);
         }
 
+        keepCaretInView();
+
         // The caret moves every time the position changes
         // (typing, Backspace, new snippet), so update the bar here too.
         updateProgress();
+    }
+
+
+    /*
+    * Lines no longer wrap, so a long line scrolls inside the code box.
+    * This scrolls the box (not the page) so the caret is always visible.
+    */
+    function keepCaretInView() {
+        if (!caret.parentNode) return;
+
+        const marginX = 60;
+
+        // Keep about two lines of context below (and above) the caret.
+        const lineHeight = parseFloat(getComputedStyle(display).lineHeight) || 30;
+        const marginY = lineHeight * 2.5;
+
+        const x = caret.offsetLeft;
+        const y = caret.offsetTop;
+
+        if (x < display.scrollLeft + marginX) {
+            display.scrollLeft = Math.max(0, x - marginX);
+        } else if (x > display.scrollLeft + display.clientWidth - marginX) {
+            display.scrollLeft = x - display.clientWidth + marginX;
+        }
+
+        if (y < display.scrollTop + marginY) {
+            display.scrollTop = Math.max(0, y - marginY);
+        } else if (y > display.scrollTop + display.clientHeight - marginY) {
+            display.scrollTop = y - display.clientHeight + marginY;
+        }
     }
 
 
@@ -464,6 +970,45 @@
         return;
       }
 
+      // A random snippet replaces any snippet chosen from the Snippets page.
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+
+      startSnippet(pick);
+    }
+
+
+    /* Opens one specific snippet, named in the address (practice.html#python-hard-2,
+       the link made by the "Practice this snippet" button on the Snippets page).
+       Sets the dropdowns to match it. Returns false if there is no such snippet. */
+    function loadSnippetFromHash() {
+      const match = /^#([a-z]+)-([a-z]+)-(\d+)$/.exec(location.hash);
+
+      if (!match) return false;
+
+      const [, language, difficulty, index] = match;
+      const snippet = SNIPPETS[language] &&
+                      SNIPPETS[language][difficulty] &&
+                      SNIPPETS[language][difficulty][Number(index)];
+
+      if (!snippet) return false;
+
+      // Changing .value in code does not fire "change", so no random snippet loads.
+      langSelect.value = language;
+      difficultySelect.value = difficulty;
+
+      startSnippet({ ...snippet, language: language, id: match[0].slice(1) });
+
+      return true;
+    }
+
+
+    /*
+    * Starts typing the given snippet from the very beginning. Used for
+    * a new random snippet (loadSnippet) and for "Retry" (retrySnippet).
+    * Everything from the last run is cleared: timer, stats, mistakes,
+    * the results box and the mistakes panel.
+    */
+    function startSnippet(pick) {
       finished = false;
 
       target = pick.code;
@@ -471,6 +1016,8 @@
       // Keep the explanation for the results screen, and hide the old one.
       currentSnippet = { ...pick, difficulty: difficultySelect.value };
       resetExplanation();
+      showRecordLine();
+      $('record-result').textContent = '';
 
       // One token type per character (keyword, string, number, ...).
       const tokenTypes = tokenize(target, pick.language);
@@ -483,6 +1030,9 @@
       errorCount = 0;
 
       typedResults = [];
+      mistakeCounts = new Array(target.length).fill(0);
+      mistakeLog = [];
+      resetMistakeReview();
 
       samples = [];
       lastSampleSecond = 0;
@@ -496,6 +1046,10 @@
       }
 
       display.classList.remove('finish-pulse');
+      display.scrollLeft = 0;
+      display.scrollTop = 0;
+      flaggedSpan = null;
+      mistakeAlert.classList.remove('show', 'locked');
       $('rank-burst').innerHTML = '';
       $('emoji-layer').innerHTML = '';
       resetXpResult();
@@ -531,6 +1085,23 @@
       $('result').classList.remove('show');
 
       updateStats();
+    }
+
+
+    /*
+    * RETRY: type the SAME snippet again, from scratch.
+    * ("Try Another" picks a new random snippet instead.)
+    * The run is counted like any other, so XP for repeated plays of the
+    * same snippet is handled by progress.js.
+    */
+    function retrySnippet() {
+      if (!snippetsLoaded || !currentSnippet) return;
+
+      startSnippet(currentSnippet);
+
+      // Bring the snippet back into view and let the player type right away.
+      display.scrollIntoView({ block: 'center' });
+      display.focus({ preventScroll: true });
     }
 
 
@@ -622,18 +1193,24 @@
         difficulty: difficultySelect.value,
         rankId: shown.rank.id,
         wpm: wpmValue,
+        time: parseFloat($('stat-time').textContent) || 0,
         accuracy: totalKeystrokes ? correctKeystrokes / totalKeystrokes : 1,
         correctChars: correctCount,
         newAchievement: shown.isNewAchievement
       });
 
       showXpResult(run);
+      showRecordResult(run.records);
+      showRecordLine();
       renderHeaderBadge(run.leveledUp);
 
       if (run.leveledUp) spawnLevelUp(run, shown.isNewAchievement ? 1 : 0);
 
       // The "Explain this code" button, if this snippet has an explanation.
       explainBox.hidden = !(currentSnippet && currentSnippet.summary);
+
+      // The "Show mistakes" button, only if there was at least one mistake.
+      prepareMistakeReview();
 
       $('result').classList.add('show');
 
@@ -647,6 +1224,71 @@
       if (caret.parentNode) {
         caret.remove();
       }
+    }
+
+
+    /* ==========================================================
+       8-R. SNIPPET RECORDS
+       Your best WPM and fastest time for each snippet are saved by
+       recordRun() in progress.js. They are shown above the stats
+       while you type, and on the results screen after a run.
+       ========================================================== */
+
+    /* The line above the stats: the record of the snippet that is open. */
+    function showRecordLine() {
+      const line = $('record-line');
+      const record = currentSnippet && currentSnippet.id
+        ? getSnippetRecord(currentSnippet.id)
+        : null;
+
+      line.textContent = '';
+
+      if (!currentSnippet || !currentSnippet.id) return;
+
+      if (!record) {
+        line.textContent = '🏆 No record yet. Finish this snippet to set one.';
+        return;
+      }
+
+      line.append('🏆 Your record: ');
+      line.appendChild(Object.assign(document.createElement('b'), {
+        textContent: formatRecord(record)
+      }));
+    }
+
+
+    /* The line on the results screen: says which record(s) this run broke
+       (with the old value), or what the record still is. */
+    function showRecordResult(records) {
+      const box = $('record-result');
+
+      box.textContent = '';
+      box.classList.remove('is-new');
+
+      if (!records || !records.after) return;
+
+      const before = records.before;
+      const fmtTime = (t) => t.toFixed(1) + 's';
+      const parts = [];
+
+      if (records.newWpm) {
+        parts.push('WPM ' + records.after.wpm + (before && before.wpm ? ' (was ' + before.wpm + ')' : ''));
+      }
+
+      if (records.newTime) {
+        parts.push('Time ' + fmtTime(records.after.time) + (before && before.time ? ' (was ' + fmtTime(before.time) + ')' : ''));
+      }
+
+      if (parts.length === 0) {
+        box.textContent = '🏆 Your record: ' + formatRecord(records.after);
+        return;
+      }
+
+      // A first finish sets both records, so call that out simply.
+      box.classList.add('is-new');
+      box.textContent = before
+        ? '🏆 New record! ' + parts.join(' · ')
+        : '🏆 First record set: ' + formatRecord(records.after);
     }
 
 
@@ -719,7 +1361,7 @@
 
        "min" is the lowest WPM for that rank (inclusive), so:
          0-9 grandma, 10-19 slow, 20-39 average,
-         40-59 good, 60-79 very good, 80+ master.
+         40-59 good, 60-79 very good, 80-99 master, 100+ inhumane.
 
        To use your own pictures, change the "image" paths
        (any PNG, JPG or SVG works).
@@ -805,6 +1447,21 @@
         emojiCount: 34,
         emojiRise: [45, 90],
         cannons: 45,
+        glow: true
+      },
+      {
+        id: 'inhumane', min: 100,
+        title: 'Inhumane',
+        line: 'That is not a human. That is a machine with a keyboard.',
+        image: 'images/rank-inhumane.svg',
+        confetti: 90,
+        colors: ['#FF2D5F', '#FF8CA5', '#FFD54A', '#4CE0FF', '#FFFFFF',
+                 '#C39BE0'],
+        emojis: ['🤖', '⚡', '🔥', '💀', '👾', '🚀'],
+        emojiCount: 40,
+        emojiRise: [50, 95],
+        bottomConfetti: 60,
+        cannons: 60,
         glow: true
       }
     ];
@@ -1063,6 +1720,7 @@
         const glow = document.createElement('div');
 
         glow.className = 'achievement-glow';
+        glow.dataset.tier = rank.id;
         glow.style.setProperty('--delay', RANK_REVEAL + 's');
         glow.addEventListener('animationend', () => glow.remove());
         layer.appendChild(glow);
@@ -1717,6 +2375,12 @@
         return;
       }
 
+      // Too many letters after an uncorrected mistake: only Backspace works.
+      if (isTypingLocked()) {
+        updateMistakeGuard();
+        return;
+      }
+
       if (!startTime) {
         startTime = performance.now();
         timerId = setInterval(tick, 100);
@@ -1739,6 +2403,12 @@
       } else {
         span.className = 'incorrect';
         errorCount++;
+        mistakeCounts[position]++;
+        mistakeLog.push({
+          index: position,
+          expected: target[position],
+          typed: char
+        });
       }
 
       position++;
@@ -1775,6 +2445,7 @@
         finish();
       }
 
+      updateMistakeGuard();
       updateStats();
     }
 
@@ -1853,6 +2524,7 @@
           spans[position].className = 'pending';
 
           updateCaret();
+          updateMistakeGuard();
           updateStats();
         }
 
@@ -1914,6 +2586,8 @@
 
     $('try-again').addEventListener('click', loadSnippet);
 
+    $('retry').addEventListener('click', retrySnippet);
+
     langSelect.addEventListener('change', loadSnippet);
 
     difficultySelect.addEventListener('change', loadSnippet);
@@ -1948,7 +2622,9 @@
     loadSnippetLibrary()
       .then(() => {
         snippetsLoaded = true;
-        loadSnippet();
+
+        // Come from the Snippets page? Practice that snippet, else a random one.
+        if (!loadSnippetFromHash()) loadSnippet();
         overlay.classList.add('show');
       })
       .catch((error) => {

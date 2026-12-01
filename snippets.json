@@ -64,6 +64,87 @@
           "",
           "console.log(greet(\"World\"));"
         ]
+      },
+      {
+        "title": "Loop through an array",
+        "summary": "Goes through a list of fruits and prints each one.",
+        "points": [
+          "`const fruits = [...]` creates an array, which is an ordered list of values.",
+          "`for (const fruit of fruits)` runs the loop body once for every item in the array.",
+          "`console.log(fruit)` prints the current item, so you see `apple`, `banana` and `cherry` on separate lines."
+        ],
+        "code": [
+          "const fruits = [\"apple\", \"banana\", \"cherry\"];",
+          "",
+          "for (const fruit of fruits) {",
+          "  console.log(fruit);",
+          "}"
+        ]
+      },
+      {
+        "title": "Function that doubles a number",
+        "summary": "Defines a small function, calls it, and prints the result.",
+        "points": [
+          "`function double(number)` declares a function that takes one input called `number`.",
+          "`return number * 2;` sends the doubled value back to whoever called the function.",
+          "`double(5)` runs the function with `5`, so the output is `10`."
+        ],
+        "code": [
+          "function double(number) {",
+          "  return number * 2;",
+          "}",
+          "",
+          "console.log(double(5));"
+        ]
+      },
+      {
+        "title": "Check age with if and else",
+        "summary": "Prints a different message depending on the value of `age`.",
+        "points": [
+          "`if (age >= 18)` checks whether `age` is greater than or equal to 18.",
+          "If the check is true, the first block runs. Otherwise the `else` block runs.",
+          "Since `age` is `16`, the output is `Not an adult yet`."
+        ],
+        "code": [
+          "const age = 16;",
+          "",
+          "if (age >= 18) {",
+          "  console.log(\"Adult\");",
+          "} else {",
+          "  console.log(\"Not an adult yet\");",
+          "}"
+        ]
+      },
+      {
+        "title": "Length and uppercase of a string",
+        "summary": "Uses two built-in string features to inspect and change some text.",
+        "points": [
+          "`word.length` is the number of characters in the string, which is `6` here.",
+          "`word.toUpperCase()` returns a new string with every letter in capitals.",
+          "The original `word` is not changed, because strings cannot be modified."
+        ],
+        "code": [
+          "const word = \"coding\";",
+          "",
+          "console.log(word.length);",
+          "console.log(word.toUpperCase());"
+        ]
+      },
+      {
+        "title": "Find the larger of two numbers",
+        "summary": "Compares two numbers and prints the bigger one.",
+        "points": [
+          "`let` creates variables whose values may change later. Here `a` and `b` hold the numbers.",
+          "`Math.max(a, b)` is a built-in function that returns the larger of its inputs.",
+          "The result is stored in `largest` and printed, so the output is `9`."
+        ],
+        "code": [
+          "const a = 4;",
+          "const b = 9;",
+          "",
+          "const largest = Math.max(a, b);",
+          "console.log(largest);"
+        ]
       }
     ],
     "medium": [
@@ -146,6 +227,78 @@
           "}",
           "",
           "console.log(findMax([4, 8, 2, 15, 6]));"
+        ]
+      },
+      {
+        "title": "Capitalize each word",
+        "summary": "Turns every word in a sentence into a word that starts with a capital letter. The example prints Learn To Type Code.",
+        "points": [
+          "`split(\" \")` cuts the sentence into an array of words, cutting at every space.",
+          "`map(...)` builds a new array. For each word, `word[0].toUpperCase()` makes the first letter a capital, and `word.slice(1)` is the rest of the word.",
+          "`join(\" \")` glues the words back into one sentence, with a space between them.",
+          "Each method is on its own line to make the chain easier to read. It works exactly the same on one line."
+        ],
+        "code": [
+          "function capitalize(sentence) {",
+          "    return sentence",
+          "        .split(\" \")",
+          "        .map(word => word[0].toUpperCase() + word.slice(1))",
+          "        .join(\" \");",
+          "}",
+          "",
+          "console.log(capitalize(\"learn to type code\"));"
+        ]
+      },
+      {
+        "title": "Remove duplicates",
+        "summary": "Takes a list that repeats some values and returns a list where each value appears once.",
+        "points": [
+          "`new Set(items)` creates a `Set`, a collection that cannot hold the same value twice.",
+          "`[...new Set(items)]` uses the spread operator to turn the `Set` back into a normal array.",
+          "`removeDuplicates([1, 2, 2, 3, 3, 3])` returns `[1, 2, 3]`."
+        ],
+        "code": [
+          "function removeDuplicates(items) {",
+          "  return [...new Set(items)];",
+          "}",
+          "",
+          "const numbers = [1, 2, 2, 3, 3, 3];",
+          "console.log(removeDuplicates(numbers));"
+        ]
+      },
+      {
+        "title": "Reverse a string",
+        "summary": "Reverses the letters of a word by chaining three array methods.",
+        "points": [
+          "`text.split(\"\")` cuts the string into an array of single characters.",
+          "`.reverse()` flips the order of the array.",
+          "`.join(\"\")` glues the characters back into one string, so `hello` becomes `olleh`."
+        ],
+        "code": [
+          "function reverseString(text) {",
+          "  return text.split(\"\").reverse().join(\"\");",
+          "}",
+          "",
+          "console.log(reverseString(\"hello\"));"
+        ]
+      },
+      {
+        "title": "Sort objects by a property",
+        "summary": "Sorts a list of people from the youngest to the oldest.",
+        "points": [
+          "Each item in `people` is an object with a `name` and an `age`.",
+          "`sort` takes a function that compares two items, `a` and `b`.",
+          "Returning `a.age - b.age` puts the smaller age first. A negative result means `a` comes before `b`."
+        ],
+        "code": [
+          "const people = [",
+          "  { name: \"Sam\", age: 31 },",
+          "  { name: \"Ana\", age: 24 },",
+          "  { name: \"Leo\", age: 28 }",
+          "];",
+          "",
+          "people.sort((a, b) => a.age - b.age);",
+          "console.log(people);"
         ]
       }
     ],
@@ -267,6 +420,86 @@
           "",
           "const square = memoize((n) => n * n);",
           "console.log(square(9), square(9));"
+        ]
+      },
+      {
+        "title": "Flatten a nested array",
+        "summary": "Turns an array that contains other arrays into one flat array. The example prints [1, 2, 3, 4, 5].",
+        "points": [
+          "`for (const item of items)` visits every element of the array.",
+          "`Array.isArray(item)` checks whether the element is itself an array.",
+          "If it is, the function calls itself on that inner array (recursion). `...` (the spread operator) then spreads the flat result into `result.push`.",
+          "If it is not an array, the element is pushed directly into `result`."
+        ],
+        "code": [
+          "function flatten(items) {",
+          "    const result = [];",
+          "",
+          "    for (const item of items) {",
+          "        if (Array.isArray(item)) {",
+          "            result.push(...flatten(item));",
+          "        } else {",
+          "            result.push(item);",
+          "        }",
+          "    }",
+          "",
+          "    return result;",
+          "}",
+          "",
+          "console.log(flatten([1, [2, [3, 4]], 5]));"
+        ]
+      },
+      {
+        "title": "Throttle a function",
+        "summary": "Makes sure a function runs at most once per time window, no matter how often it is called.",
+        "points": [
+          "`throttle` returns a new function that wraps `fn`. The variable `lastCall` is remembered between calls (a closure).",
+          "`Date.now() - lastCall >= delay` checks whether enough milliseconds have passed since the last run.",
+          "When it is time, `lastCall` is updated and `fn(...args)` runs with the same arguments. Calls that come too early are ignored.",
+          "Unlike debounce, which waits for calls to stop, throttle runs regularly while they continue."
+        ],
+        "code": [
+          "function throttle(fn, delay) {",
+          "  let lastCall = 0;",
+          "",
+          "  return function (...args) {",
+          "    const now = Date.now();",
+          "",
+          "    if (now - lastCall >= delay) {",
+          "      lastCall = now;",
+          "      return fn(...args);",
+          "    }",
+          "  };",
+          "}",
+          "",
+          "const onScroll = throttle(() => console.log(\"scrolled\"), 200);"
+        ]
+      },
+      {
+        "title": "Load several users in parallel",
+        "summary": "Fetches many users at the same time and waits until all of them have arrived.",
+        "points": [
+          "`ids.map(...)` calls the async function for every id and gives back an array of promises. Nothing waits yet, so all requests start together.",
+          "`Promise.all(requests)` waits for every promise to finish and returns their results in the same order.",
+          "`await response.json()` turns each response body into an object.",
+          "If any single request fails, `Promise.all` rejects, so the `try`/`catch` handles the error once."
+        ],
+        "code": [
+          "async function loadUsers(ids) {",
+          "  try {",
+          "    const requests = ids.map(async (id) => {",
+          "      const response = await fetch(`/api/users/${id}`);",
+          "      return response.json();",
+          "    });",
+          "",
+          "    return await Promise.all(requests);",
+          "  } catch (error) {",
+          "    console.error(\"Could not load users:\", error);",
+          "    return [];",
+          "  }",
+          "}",
+          "",
+          "loadUsers([1, 2, 3]).then(console.log);"
         ]
       }
     ],
@@ -421,6 +654,43 @@
           "const add = curry((a, b, c) => a + b + c);",
           "console.log(pipe(add(1)(2), (x) => x * 10)(3));"
         ]
+      },
+      {
+        "title": "Generators and lazy sequences",
+        "summary": "Builds an endless sequence of numbers and takes only the values that are needed.",
+        "points": [
+          "`function*` declares a generator. Each `yield` pauses the function and hands out a value, and it resumes on the next request.",
+          "`naturals` has an endless `while (true)` loop, which is safe because values are produced only when asked for.",
+          "`map` and `take` are generators too. They pull values from the previous step one at a time, so nothing is computed ahead of time.",
+          "`[...take(...)]` finally collects the first five squares: `[1, 4, 9, 16, 25]`."
+        ],
+        "code": [
+          "function* naturals() {",
+          "  let n = 1;",
+          "",
+          "  while (true) {",
+          "    yield n++;",
+          "  }",
+          "}",
+          "",
+          "function* map(iterable, fn) {",
+          "  for (const value of iterable) {",
+          "    yield fn(value);",
+          "  }",
+          "}",
+          "",
+          "function* take(iterable, count) {",
+          "  if (count <= 0) return;",
+          "",
+          "  for (const value of iterable) {",
+          "    yield value;",
+          "    if (--count === 0) return;",
+          "  }",
+          "}",
+          "",
+          "const squares = map(naturals(), (n) => n * n);",
+          "console.log([...take(squares, 5)]);"
+        ]
       }
     ]
   },
@@ -484,6 +754,86 @@
         "code": [
           "for number in range(1, 6):",
           "    print(number)"
+        ]
+      },
+      {
+        "title": "Function that greets someone",
+        "summary": "Defines a function that builds a greeting and prints it.",
+        "points": [
+          "`def greet(name):` defines a function with one input called `name`.",
+          "`return \"Hello, \" + name` joins two strings and sends the result back.",
+          "`print(greet(\"Sam\"))` calls the function and prints `Hello, Sam`."
+        ],
+        "code": [
+          "def greet(name):",
+          "    return \"Hello, \" + name",
+          "",
+          "print(greet(\"Sam\"))"
+        ]
+      },
+      {
+        "title": "Check age with if and else",
+        "summary": "Prints a different message depending on the value of `age`.",
+        "points": [
+          "`if age >= 18:` checks whether `age` is at least 18. The colon starts the block.",
+          "The indented lines under `if` and `else` show which code belongs to which branch.",
+          "Since `age` is `16`, the output is `Not an adult yet`."
+        ],
+        "code": [
+          "age = 16",
+          "",
+          "if age >= 18:",
+          "    print(\"Adult\")",
+          "else:",
+          "    print(\"Not an adult yet\")"
+        ]
+      },
+      {
+        "title": "Add to a list",
+        "summary": "Creates a list, adds one more item, and prints how many items it has.",
+        "points": [
+          "`colors = [\"red\", \"green\"]` creates a list with two strings.",
+          "`colors.append(\"blue\")` adds a new item to the end of the list.",
+          "`len(colors)` gives the number of items, so the output is `3`."
+        ],
+        "code": [
+          "colors = [\"red\", \"green\"]",
+          "colors.append(\"blue\")",
+          "",
+          "print(colors)",
+          "print(len(colors))"
+        ]
+      },
+      {
+        "title": "Read a dictionary",
+        "summary": "Stores facts about a person in a dictionary and prints one of them.",
+        "points": [
+          "A dictionary holds pairs of a key and a value, written as `key: value`.",
+          "`person[\"name\"]` looks up the value stored under the key `\"name\"`.",
+          "The output is `Maya`."
+        ],
+        "code": [
+          "person = {",
+          "    \"name\": \"Maya\",",
+          "    \"age\": 25",
+          "}",
+          "",
+          "print(person[\"name\"])"
+        ]
+      },
+      {
+        "title": "Loop over a list",
+        "summary": "Goes through a list of numbers and prints each one doubled.",
+        "points": [
+          "`for number in numbers:` runs the indented block once for every item in the list.",
+          "`number * 2` doubles the current item.",
+          "The output is `2`, `4` and `6` on separate lines."
+        ],
+        "code": [
+          "numbers = [1, 2, 3]",
+          "",
+          "for number in numbers:",
+          "    print(number * 2)"
         ]
       }
     ],
@@ -567,6 +917,83 @@
           "]",
           "",
           "print(even_numbers)"
+        ]
+      },
+      {
+        "title": "Check for a palindrome",
+        "summary": "Checks whether a text reads the same forwards and backwards, ignoring capital letters and spaces. The example prints True.",
+        "points": [
+          "`text.lower()` makes every letter small, and `.replace(\" \", \"\")` removes the spaces, so only the letters are compared.",
+          "`cleaned[::-1]` is a slice that walks through the text backwards, which gives the reversed text.",
+          "`==` compares the text with its reverse. The result is `True` or `False`, and `return` sends it back."
+        ],
+        "code": [
+          "def is_palindrome(text):",
+          "    cleaned = text.lower().replace(\" \", \"\")",
+          "",
+          "    return cleaned == cleaned[::-1]",
+          "",
+          "print(is_palindrome(\"Never odd or even\"))"
+        ]
+      },
+      {
+        "title": "Handle an error with try and except",
+        "summary": "Divides two numbers and prints a friendly message instead of crashing when the divisor is zero.",
+        "points": [
+          "Code inside `try:` runs normally until something goes wrong.",
+          "Dividing by zero raises a `ZeroDivisionError`, and Python jumps to the matching `except` block.",
+          "`return None` signals that there is no valid answer, and the program keeps running."
+        ],
+        "code": [
+          "def safe_divide(a, b):",
+          "    try:",
+          "        return a / b",
+          "    except ZeroDivisionError:",
+          "        print(\"Cannot divide by zero\")",
+          "        return None",
+          "",
+          "print(safe_divide(10, 2))",
+          "print(safe_divide(10, 0))"
+        ]
+      },
+      {
+        "title": "A simple class",
+        "summary": "Defines a Rectangle class that stores a width and height and can work out its area.",
+        "points": [
+          "`class Rectangle:` defines a new type of object.",
+          "`__init__` runs when you create an object, and `self.width = width` saves the value on that object.",
+          "`area` is a method. It uses the stored values, so `Rectangle(3, 4).area()` returns `12`."
+        ],
+        "code": [
+          "class Rectangle:",
+          "    def __init__(self, width, height):",
+          "        self.width = width",
+          "        self.height = height",
+          "",
+          "    def area(self):",
+          "        return self.width * self.height",
+          "",
+          "box = Rectangle(3, 4)",
+          "print(box.area())"
+        ]
+      },
+      {
+        "title": "Sort dictionaries by a key",
+        "summary": "Sorts a list of students from the highest score to the lowest.",
+        "points": [
+          "Each student is a dictionary with a `name` and a `score`.",
+          "`key=lambda student: student[\"score\"]` tells `sorted` which value to compare. A `lambda` is a tiny one-line function.",
+          "`reverse=True` flips the order, so the highest score comes first."
+        ],
+        "code": [
+          "students = [",
+          "    {\"name\": \"Ana\", \"score\": 82},",
+          "    {\"name\": \"Leo\", \"score\": 95},",
+          "    {\"name\": \"Sam\", \"score\": 74}",
+          "]",
+          "",
+          "ranked = sorted(students, key=lambda student: student[\"score\"], reverse=True)",
+          "print(ranked)"
         ]
       }
     ],
@@ -659,6 +1086,80 @@
           "                yield number, line.rstrip(\"\\n\")",
           "    except FileNotFoundError:",
           "        print(f\"File not found: {path}\")"
+        ]
+      },
+      {
+        "title": "Merge two sorted lists",
+        "summary": "Combines two lists that are already sorted into one sorted list. The example prints [1, 2, 3, 4, 7, 9].",
+        "points": [
+          "`i` and `j` are positions in `left` and `right`. Both start at the beginning.",
+          "The `while` loop compares the two current items, appends the smaller one to `result`, and moves only that list's position forward.",
+          "When one list runs out, the loop stops. `extend(left[i:])` and `extend(right[j:])` add whatever is left, which is already in order.",
+          "`i, j = 0, 0` assigns both variables in one line."
+        ],
+        "code": [
+          "def merge_sorted(left, right):",
+          "    result = []",
+          "    i, j = 0, 0",
+          "",
+          "    while i < len(left) and j < len(right):",
+          "        if left[i] <= right[j]:",
+          "            result.append(left[i])",
+          "            i += 1",
+          "        else:",
+          "            result.append(right[j])",
+          "            j += 1",
+          "",
+          "    result.extend(left[i:])",
+          "    result.extend(right[j:])",
+          "",
+          "    return result",
+          "",
+          "print(merge_sorted([1, 4, 7], [2, 3, 9]))"
+        ]
+      },
+      {
+        "title": "Split a list into chunks",
+        "summary": "A generator that hands out a list in pieces of a fixed size.",
+        "points": [
+          "`range(0, len(items), size)` produces the start position of every chunk: `0`, `size`, `2 * size` and so on.",
+          "`items[start:start + size]` is a slice that cuts out one chunk. The last chunk can be shorter.",
+          "`yield` hands out one chunk at a time instead of building the whole result first, which makes this a generator.",
+          "`list(chunks(...))` collects everything, giving `[[1, 2, 3], [4, 5, 6], [7]]`."
+        ],
+        "code": [
+          "def chunks(items, size):",
+          "    for start in range(0, len(items), size):",
+          "        yield items[start:start + size]",
+          "",
+          "numbers = [1, 2, 3, 4, 5, 6, 7]",
+          "print(list(chunks(numbers, 3)))"
+        ]
+      },
+      {
+        "title": "A context manager",
+        "summary": "A class that works with the `with` statement and always cleans up, even after an error.",
+        "points": [
+          "`__enter__` runs when the `with` block starts. Its return value becomes the name after `as`.",
+          "`__exit__` runs when the block ends, even when an exception happened inside it.",
+          "Returning `False` from `__exit__` means exceptions are not hidden and still reach the caller.",
+          "This is the same pattern that makes `with open(...)` close files automatically."
+        ],
+        "code": [
+          "class Session:",
+          "    def __init__(self, name):",
+          "        self.name = name",
+          "",
+          "    def __enter__(self):",
+          "        print(\"Opening\", self.name)",
+          "        return self",
+          "",
+          "    def __exit__(self, exc_type, exc_value, traceback):",
+          "        print(\"Closing\", self.name)",
+          "        return False",
+          "",
+          "with Session(\"database\") as session:",
+          "    print(\"Working with\", session.name)"
         ]
       }
     ],
@@ -794,6 +1295,49 @@
           "    def __repr__(self):",
           "        return f\"Vector({self.x}, {self.y})\""
         ]
+      },
+      {
+        "title": "Shortest path with Dijkstra",
+        "summary": "Finds the shortest distance from one point to every other point in a weighted graph.",
+        "points": [
+          "`graph` maps each node to a list of `(neighbour, weight)` pairs. `distances` starts at infinity for every node except the start.",
+          "`heapq` is a priority queue. `heappop` always returns the entry with the smallest distance so far.",
+          "`if dist > distances[node]: continue` skips outdated entries, because a shorter path to that node was already found.",
+          "For each neighbour, `new_dist` is compared with the best known distance. When it is shorter, it is saved and pushed onto the heap.",
+          "The result for the example is `{'A': 0, 'B': 3, 'C': 1, 'D': 4}`."
+        ],
+        "code": [
+          "import heapq",
+          "",
+          "def dijkstra(graph, start):",
+          "    distances = {node: float(\"inf\") for node in graph}",
+          "    distances[start] = 0",
+          "    queue = [(0, start)]",
+          "",
+          "    while queue:",
+          "        dist, node = heapq.heappop(queue)",
+          "",
+          "        if dist > distances[node]:",
+          "            continue",
+          "",
+          "        for neighbour, weight in graph[node]:",
+          "            new_dist = dist + weight",
+          "",
+          "            if new_dist < distances[neighbour]:",
+          "                distances[neighbour] = new_dist",
+          "                heapq.heappush(queue, (new_dist, neighbour))",
+          "",
+          "    return distances",
+          "",
+          "graph = {",
+          "    \"A\": [(\"B\", 4), (\"C\", 1)],",
+          "    \"B\": [(\"D\", 1)],",
+          "    \"C\": [(\"B\", 2), (\"D\", 5)],",
+          "    \"D\": []",
+          "}",
+          "",
+          "print(dijkstra(graph, \"A\"))"
+        ]
       }
     ]
   },
@@ -867,6 +1411,109 @@
           "        for (int i = 1; i <= 5; i++) {",
           "            System.out.println(i);",
           "        }",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Variables and printing",
+        "summary": "Declares a text variable and a number variable, then prints them.",
+        "points": [
+          "`String name = \"Alex\";` creates a variable that holds text. Java needs the type, `String`, written first.",
+          "`int age = 20;` creates a variable that holds a whole number.",
+          "`+` joins text and values together, so the output is `Alex is 20`."
+        ],
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String name = \"Alex\";",
+          "        int age = 20;",
+          "",
+          "        System.out.println(name + \" is \" + age);",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Check age with if and else",
+        "summary": "Prints a different message depending on the value of `age`.",
+        "points": [
+          "`if (age >= 18)` checks whether `age` is at least 18.",
+          "If the check is true, the first block runs. Otherwise the `else` block runs.",
+          "Since `age` is `16`, the output is `Not an adult yet`."
+        ],
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int age = 16;",
+          "",
+          "        if (age >= 18) {",
+          "            System.out.println(\"Adult\");",
+          "        } else {",
+          "            System.out.println(\"Not an adult yet\");",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Loop through an array",
+        "summary": "Goes through an array of numbers and prints each one.",
+        "points": [
+          "`int[] numbers = {3, 6, 9};` creates an array, a fixed-size list of whole numbers.",
+          "`for (int number : numbers)` runs the loop body once for every item in the array.",
+          "The output is `3`, `6` and `9` on separate lines."
+        ],
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        int[] numbers = {3, 6, 9};",
+          "",
+          "        for (int number : numbers) {",
+          "            System.out.println(number);",
+          "        }",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Method that returns the larger number",
+        "summary": "Defines a method that picks the bigger of two numbers and prints the result.",
+        "points": [
+          "`static int larger(int a, int b)` declares a method that takes two numbers and returns a number.",
+          "`if (a > b)` decides which of the two numbers to return.",
+          "`larger(4, 9)` is called inside `println`, so the output is `9`."
+        ],
+        "code": [
+          "public class Main {",
+          "    static int larger(int a, int b) {",
+          "        if (a > b) {",
+          "            return a;",
+          "        }",
+          "        return b;",
+          "    }",
+          "",
+          "    public static void main(String[] args) {",
+          "        System.out.println(larger(4, 9));",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "String length and uppercase",
+        "summary": "Uses two built-in String methods on a word.",
+        "points": [
+          "`word.length()` returns the number of characters, which is `6` here.",
+          "`word.toUpperCase()` returns a new string in capital letters.",
+          "The original `word` stays the same, because Java strings cannot be changed."
+        ],
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String word = \"coding\";",
+          "",
+          "        System.out.println(word.length());",
+          "        System.out.println(word.toUpperCase());",
           "    }",
           "}"
         ]
@@ -970,6 +1617,110 @@
           "        }",
           "",
           "        return -1;",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Reverse a string",
+        "summary": "Builds a reversed copy of a word by reading it from the last letter to the first. It prints gnipyt.",
+        "points": [
+          "`text.length() - 1` is the index of the last letter, because counting starts at 0.",
+          "The loop starts there and counts down with `i--` until `i >= 0` is no longer true.",
+          "`text.charAt(i)` gets the letter at position `i`, and `reversed +=` adds it to the end of the new text.",
+          "`System.out.println(reversed)` prints the result."
+        ],
+        "code": [
+          "public class Main {",
+          "    public static void main(String[] args) {",
+          "        String text = \"typing\";",
+          "        String reversed = \"\";",
+          "",
+          "        for (int i = text.length() - 1; i >= 0; i--) {",
+          "            reversed += text.charAt(i);",
+          "        }",
+          "",
+          "        System.out.println(reversed);",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Find the largest number",
+        "summary": "Looks through an array and returns the biggest number in it.",
+        "points": [
+          "`int largest = numbers[0];` starts with the first number as the best guess so far.",
+          "The loop checks every number, and `if (number > largest)` replaces the guess when it finds a bigger one.",
+          "After the loop, `largest` holds the biggest value in the array."
+        ],
+        "code": [
+          "public class Stats {",
+          "",
+          "    public int findLargest(int[] numbers) {",
+          "        int largest = numbers[0];",
+          "",
+          "        for (int number : numbers) {",
+          "            if (number > largest) {",
+          "                largest = number;",
+          "            }",
+          "        }",
+          "",
+          "        return largest;",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Count the vowels",
+        "summary": "Counts how many vowels a piece of text contains.",
+        "points": [
+          "`text.toLowerCase()` makes every letter lowercase, so `A` and `a` are treated the same.",
+          "`text.charAt(i)` reads one character at position `i`.",
+          "`\"aeiou\".indexOf(letter) != -1` is true when the letter is found in the vowel list, and `count++` adds one."
+        ],
+        "code": [
+          "public class TextTools {",
+          "",
+          "    public int countVowels(String text) {",
+          "        int count = 0;",
+          "        String lower = text.toLowerCase();",
+          "",
+          "        for (int i = 0; i < lower.length(); i++) {",
+          "            char letter = lower.charAt(i);",
+          "",
+          "            if (\"aeiou\".indexOf(letter) != -1) {",
+          "                count++;",
+          "            }",
+          "        }",
+          "",
+          "        return count;",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Check for a prime number",
+        "summary": "Returns true when a number can only be divided evenly by 1 and itself.",
+        "points": [
+          "Numbers below 2 are never prime, so the method returns `false` straight away for them.",
+          "The loop tries every divisor `i` from 2 up to the square root of `number`. Checking further is not needed.",
+          "`number % i == 0` means `i` divides the number evenly, so it is not prime."
+        ],
+        "code": [
+          "public class Primes {",
+          "",
+          "    public boolean isPrime(int number) {",
+          "        if (number < 2) {",
+          "            return false;",
+          "        }",
+          "",
+          "        for (int i = 2; i * i <= number; i++) {",
+          "            if (number % i == 0) {",
+          "                return false;",
+          "            }",
+          "        }",
+          "",
+          "        return true;",
           "    }",
           "}"
         ]
@@ -1085,6 +1836,90 @@
           "                numbers[j + 1] = temp;",
           "            }",
           "        }",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Check for a prime number",
+        "summary": "A method that tells whether a number is prime, which means it can only be divided by 1 and itself.",
+        "points": [
+          "Numbers below 2 are never prime, so the method returns `false` right away.",
+          "The loop tries every divisor from 2 upwards. `i * i <= number` stops once `i` passes the square root, because a bigger divisor would already have a smaller partner.",
+          "`number % i == 0` means `i` divides the number evenly, so it is not prime and the method returns `false`.",
+          "If no divisor was found, the method reaches `return true`. `boolean` is the type for true or false values."
+        ],
+        "code": [
+          "public class Main {",
+          "    public static boolean isPrime(int number) {",
+          "        if (number < 2) {",
+          "            return false;",
+          "        }",
+          "",
+          "        for (int i = 2; i * i <= number; i++) {",
+          "            if (number % i == 0) {",
+          "                return false;",
+          "            }",
+          "        }",
+          "",
+          "        return true;",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Palindrome with two pointers",
+        "summary": "Checks whether a word reads the same forwards and backwards by comparing letters from both ends.",
+        "points": [
+          "`left` starts at the first character and `right` at the last.",
+          "In each step the two characters are compared. If they differ, the word cannot be a palindrome and the method returns `false`.",
+          "`left++` and `right--` move the pointers towards the middle, and the loop stops when they meet.",
+          "Reaching the end without a mismatch means the word is a palindrome."
+        ],
+        "code": [
+          "public class Palindrome {",
+          "",
+          "    public static boolean isPalindrome(String word) {",
+          "        int left = 0;",
+          "        int right = word.length() - 1;",
+          "",
+          "        while (left < right) {",
+          "            if (word.charAt(left) != word.charAt(right)) {",
+          "                return false;",
+          "            }",
+          "",
+          "            left++;",
+          "            right--;",
+          "        }",
+          "",
+          "        return true;",
+          "    }",
+          "}"
+        ]
+      },
+      {
+        "title": "Count words with a HashMap",
+        "summary": "Counts how many times each word appears in a sentence.",
+        "points": [
+          "`Map<String, Integer>` stores pairs of a word and its count. `HashMap` is the usual implementation.",
+          "`sentence.split(\" \")` cuts the text into an array of words.",
+          "`counts.getOrDefault(word, 0) + 1` reads the current count, or `0` for a new word, and adds one.",
+          "`counts.put(...)` saves the new count. For `\"to be or not to be\"`, both `to` and `be` end up with `2`."
+        ],
+        "code": [
+          "import java.util.HashMap;",
+          "import java.util.Map;",
+          "",
+          "public class WordCounter {",
+          "",
+          "    public static Map<String, Integer> countWords(String sentence) {",
+          "        Map<String, Integer> counts = new HashMap<>();",
+          "",
+          "        for (String word : sentence.split(\" \")) {",
+          "            counts.put(word, counts.getOrDefault(word, 0) + 1);",
+          "        }",
+          "",
+          "        return counts;",
           "    }",
           "}"
         ]
@@ -1251,6 +2086,66 @@
           "    }",
           "}"
         ]
+      },
+      {
+        "title": "A linked stack you can loop over",
+        "summary": "A generic stack built from linked nodes that also works in a for-each loop.",
+        "points": [
+          "`Stack<T> implements Iterable<T>` makes the class generic, so it can hold any type, and lets it be used in a for-each loop.",
+          "`Node<T>` is a private inner class. Each node holds a `value` and a link to the `next` node down the stack.",
+          "`push` creates a node that points at the old `top` and makes it the new top. `pop` does the reverse and throws an exception on an empty stack.",
+          "`iterator()` returns an anonymous `Iterator`, which walks from `top` down through the `next` links."
+        ],
+        "code": [
+          "import java.util.Iterator;",
+          "import java.util.NoSuchElementException;",
+          "",
+          "public class Stack<T> implements Iterable<T> {",
+          "",
+          "    private static class Node<T> {",
+          "        T value;",
+          "        Node<T> next;",
+          "",
+          "        Node(T value, Node<T> next) {",
+          "            this.value = value;",
+          "            this.next = next;",
+          "        }",
+          "    }",
+          "",
+          "    private Node<T> top;",
+          "",
+          "    public void push(T value) {",
+          "        top = new Node<>(value, top);",
+          "    }",
+          "",
+          "    public T pop() {",
+          "        if (top == null) {",
+          "            throw new NoSuchElementException(\"Stack is empty\");",
+          "        }",
+          "",
+          "        T value = top.value;",
+          "        top = top.next;",
+          "        return value;",
+          "    }",
+          "",
+          "    @Override",
+          "    public Iterator<T> iterator() {",
+          "        return new Iterator<T>() {",
+          "            private Node<T> current = top;",
+          "",
+          "            public boolean hasNext() {",
+          "                return current != null;",
+          "            }",
+          "",
+          "            public T next() {",
+          "                T value = current.value;",
+          "                current = current.next;",
+          "                return value;",
+          "            }",
+          "        };",
+          "    }",
+          "}"
+        ]
       }
     ]
   },
@@ -1307,6 +2202,75 @@
           "UPDATE products",
           "SET price = price * 1.1",
           "WHERE category = 'electronics';"
+        ]
+      },
+      {
+        "title": "Choose specific columns",
+        "summary": "Gets only the name and email of each customer instead of every column.",
+        "points": [
+          "`SELECT name, email` lists the columns you want, separated by a comma.",
+          "`FROM customers` says which table to read.",
+          "Other columns in the table are left out of the result."
+        ],
+        "code": [
+          "SELECT name, email",
+          "FROM customers;"
+        ]
+      },
+      {
+        "title": "Sort the results",
+        "summary": "Lists products from the cheapest to the most expensive.",
+        "points": [
+          "`ORDER BY price` sorts the rows by the `price` column.",
+          "`ASC` means ascending, from smallest to largest. It is the default.",
+          "Use `DESC` instead to sort from largest to smallest."
+        ],
+        "code": [
+          "SELECT name, price",
+          "FROM products",
+          "ORDER BY price ASC;"
+        ]
+      },
+      {
+        "title": "Count the rows",
+        "summary": "Counts how many customers live in a city.",
+        "points": [
+          "`COUNT(*)` counts the rows in the result instead of listing them.",
+          "`WHERE city = 'Paris'` keeps only the customers from Paris.",
+          "The result is one number: how many rows matched."
+        ],
+        "code": [
+          "SELECT COUNT(*)",
+          "FROM customers",
+          "WHERE city = 'Paris';"
+        ]
+      },
+      {
+        "title": "Limit the number of rows",
+        "summary": "Gets only the first three products, sorted by name.",
+        "points": [
+          "`ORDER BY name` sorts the products alphabetically.",
+          "`LIMIT 3` stops the result after three rows.",
+          "Together they give you the first three names in the alphabet."
+        ],
+        "code": [
+          "SELECT *",
+          "FROM products",
+          "ORDER BY name",
+          "LIMIT 3;"
+        ]
+      },
+      {
+        "title": "Delete rows",
+        "summary": "Removes every order that was cancelled.",
+        "points": [
+          "`DELETE FROM orders` removes rows from the `orders` table.",
+          "`WHERE status = 'cancelled'` limits the deletion to matching rows.",
+          "Without a `WHERE`, every row in the table would be deleted, so always check it."
+        ],
+        "code": [
+          "DELETE FROM orders",
+          "WHERE status = 'cancelled';"
         ]
       }
     ],
@@ -1375,6 +2339,69 @@
           "FROM employees",
           "GROUP BY department",
           "ORDER BY employees DESC;"
+        ]
+      },
+      {
+        "title": "Search by name and price",
+        "summary": "Finds products whose name starts with Pro and that cost between 50 and 200, cheapest first.",
+        "points": [
+          "`LIKE 'Pro%'` matches text that starts with Pro. The `%` stands for any number of other characters.",
+          "`BETWEEN 50 AND 200` keeps prices from 50 to 200, including both ends.",
+          "`AND` means a row has to pass both conditions to be returned.",
+          "`ORDER BY price` sorts from the lowest to the highest price. That is the default order, like `ASC`."
+        ],
+        "code": [
+          "SELECT name, price",
+          "FROM products",
+          "WHERE name LIKE 'Pro%'",
+          "    AND price BETWEEN 50 AND 200",
+          "ORDER BY price;"
+        ]
+      },
+      {
+        "title": "Latest orders",
+        "summary": "Gets the five most recent orders.",
+        "points": [
+          "`ORDER BY created_at DESC` sorts by date with the newest first.",
+          "`LIMIT 5` keeps only the first five rows of that sorted list.",
+          "The order matters: SQL sorts first and then applies the limit."
+        ],
+        "code": [
+          "SELECT id, customer_id, total, created_at",
+          "FROM orders",
+          "ORDER BY created_at DESC",
+          "LIMIT 5;"
+        ]
+      },
+      {
+        "title": "Customers with no orders",
+        "summary": "Finds customers who have never placed an order.",
+        "points": [
+          "`LEFT JOIN` keeps every customer, even when no order matches.",
+          "For customers without orders, the `orders` columns are filled with `NULL`.",
+          "`WHERE orders.id IS NULL` keeps only those customers. Use `IS NULL`, never `= NULL`."
+        ],
+        "code": [
+          "SELECT customers.name",
+          "FROM customers",
+          "LEFT JOIN orders",
+          "    ON orders.customer_id = customers.id",
+          "WHERE orders.id IS NULL;"
+        ]
+      },
+      {
+        "title": "Filter groups with HAVING",
+        "summary": "Lists the product categories that contain more than three products.",
+        "points": [
+          "`GROUP BY category` creates one row per category.",
+          "`COUNT(*) AS total` counts the products in each category.",
+          "`HAVING COUNT(*) > 3` filters the groups. `WHERE` cannot do this because it runs before the grouping."
+        ],
+        "code": [
+          "SELECT category, COUNT(*) AS total",
+          "FROM products",
+          "GROUP BY category",
+          "HAVING COUNT(*) > 3;"
         ]
       }
     ],
@@ -1457,6 +2484,63 @@
           "FROM monthly",
           "WHERE revenue > 1000",
           "ORDER BY month;"
+        ]
+      },
+      {
+        "title": "Latest order per customer",
+        "summary": "Shows each customer's most recent order, with the newest orders first.",
+        "points": [
+          "`JOIN orders o ON o.customer_id = c.id` connects every order to the customer who made it.",
+          "The query in parentheses is a correlated subquery. It runs once per row of the outer query, because it uses `c.id` from the outside.",
+          "`MAX(created_at)` finds that customer's newest order date, and `WHERE o.created_at = (...)` keeps only the order with that date.",
+          "`ORDER BY o.created_at DESC` puts the most recent orders at the top."
+        ],
+        "code": [
+          "SELECT c.name, o.total, o.created_at",
+          "FROM customers c",
+          "JOIN orders o ON o.customer_id = c.id",
+          "WHERE o.created_at = (",
+          "    SELECT MAX(created_at)",
+          "    FROM orders",
+          "    WHERE customer_id = c.id",
+          ")",
+          "ORDER BY o.created_at DESC;"
+        ]
+      },
+      {
+        "title": "Running total with a window function",
+        "summary": "Shows each order together with the total revenue collected up to that date.",
+        "points": [
+          "`SUM(total) OVER (...)` is a window function. It adds up values without collapsing the rows into groups.",
+          "`ORDER BY created_at` inside `OVER` decides the order in which the total grows.",
+          "Every row keeps its own data and also gets the `running_total` so far.",
+          "The final `ORDER BY` only sorts the result for display."
+        ],
+        "code": [
+          "SELECT id, created_at, total,",
+          "    SUM(total) OVER (",
+          "        ORDER BY created_at",
+          "    ) AS running_total",
+          "FROM orders",
+          "ORDER BY created_at;"
+        ]
+      },
+      {
+        "title": "Second highest salary",
+        "summary": "Finds the second highest salary in the `employees` table using a subquery.",
+        "points": [
+          "The inner query `SELECT MAX(salary) FROM employees` finds the highest salary.",
+          "`WHERE salary < (...)` keeps only the salaries below that maximum, so the top one is removed.",
+          "The outer `MAX(salary)` picks the highest of what is left, which is the second highest overall.",
+          "If everyone earns the same, the result is `NULL`."
+        ],
+        "code": [
+          "SELECT MAX(salary) AS second_highest",
+          "FROM employees",
+          "WHERE salary < (",
+          "    SELECT MAX(salary)",
+          "    FROM employees",
+          ");"
         ]
       }
     ],
@@ -1561,6 +2645,33 @@
           ");",
           "",
           "CREATE INDEX idx_orders_customer ON orders (customer_id);"
+        ]
+      },
+      {
+        "title": "Month-over-month growth",
+        "summary": "Calculates monthly revenue and how much it grew compared with the previous month.",
+        "points": [
+          "The CTE `monthly` adds up the revenue of each month. `strftime('%Y-%m', created_at)` turns a date into a label such as `2026-03`.",
+          "`LAG(revenue) OVER (ORDER BY month)` reads the `revenue` value from the previous row, which is the previous month.",
+          "`revenue - previous` is the change, and dividing by `previous` and multiplying by `100.0` gives a percentage.",
+          "The first month has no previous row, so `LAG` returns `NULL` and the growth is `NULL` as well."
+        ],
+        "code": [
+          "WITH monthly AS (",
+          "    SELECT strftime('%Y-%m', created_at) AS month,",
+          "        SUM(total) AS revenue",
+          "    FROM orders",
+          "    GROUP BY month",
+          "),",
+          "with_previous AS (",
+          "    SELECT month, revenue,",
+          "        LAG(revenue) OVER (ORDER BY month) AS previous",
+          "    FROM monthly",
+          ")",
+          "SELECT month, revenue,",
+          "    ROUND((revenue - previous) * 100.0 / previous, 1) AS growth_percent",
+          "FROM with_previous",
+          "ORDER BY month;"
         ]
       }
     ]

@@ -33,7 +33,7 @@ const DIFFICULTY_XP = { easy: 1, medium: 1.5, hard: 2, master: 3 };
 
 // Flat bonus for the rank you reached (ids from the RANKS list).
 const RANK_XP_BONUS = {
-  grandma: 0, slow: 5, average: 10, good: 20, great: 35, master: 50
+  grandma: 0, slow: 5, average: 10, good: 20, great: 35, master: 50, inhumane: 75
 };
 
 // Level titles. A title is used from its level until the next title.
@@ -137,6 +137,23 @@ function normalizeProfile(raw) {
     if (idPattern.test(id) && source.studied[id]) studied[id] = true;
   });
 
+  // { "python-hard-2": { wpm: 61, time: 14.2 }, ... }
+  // The best WPM and the fastest finishing time (seconds) for each snippet.
+  // They can come from different runs.
+  const records = {};
+
+  Object.keys(source.records || {}).slice(0, 500).forEach((id) => {
+    const entry = source.records[id];
+
+    if (!idPattern.test(id) || !entry || typeof entry !== 'object') return;
+
+    const wpm = count(entry.wpm);
+    const time = Number.isFinite(entry.time) && entry.time > 0 && entry.time < 1e6
+      ? Math.round(entry.time * 10) / 10 : 0;
+
+    if (wpm > 0 || time > 0) records[id] = { wpm: wpm, time: time };
+  });
+
   const name = typeof source.name === 'string' ? source.name.trim() : '';
 
   return {
@@ -148,7 +165,8 @@ function normalizeProfile(raw) {
       ? Math.min(source.accuracySum, MAX_SAVED_NUMBER) : 0,
     chars: count(source.chars),
     plays: plays,
-    studied: studied
+    studied: studied,
+    records: records
   };
 }
 
@@ -220,9 +238,11 @@ function calculateRunXp(run) {
 
 
 /* Records a finished run: adds the XP and updates the statistics.
-   run = { snippetId, difficulty, rankId, wpm, accuracy, correctChars,
-           newAchievement }
-   Returns { xpGained, breakdown, before, after, leveledUp }
+   run = { snippetId, difficulty, rankId, wpm, time, accuracy, correctChars,
+           newAchievement }       (time = seconds it took to finish)
+   Returns { xpGained, breakdown, before, after, leveledUp, records }
+   records = { before, after, newWpm, newTime }: this snippet's records
+   before and after the run, and whether this run beat each one.
    (before / after are levelInfo() of the XP before and after). */
 function recordRun(run) {
   const profile = loadProfile();
@@ -247,6 +267,30 @@ function recordRun(run) {
 
   if (run.snippetId) profile.plays[run.snippetId] = plays + 1;
 
+  // Snippet records: highest WPM, and the shortest time (rounded to 0.1 s,
+  // the same precision that is shown on screen).
+  const oldRecord = run.snippetId ? profile.records[run.snippetId] || null : null;
+  let newWpm = false;
+  let newTime = false;
+
+  if (run.snippetId) {
+    const time = Number.isFinite(run.time) && run.time > 0
+      ? Math.round(run.time * 10) / 10 : 0;
+    const record = { wpm: oldRecord ? oldRecord.wpm : 0, time: oldRecord ? oldRecord.time : 0 };
+
+    if (run.wpm > record.wpm) {
+      record.wpm = run.wpm;
+      newWpm = true;
+    }
+
+    if (time > 0 && (record.time === 0 || time < record.time)) {
+      record.time = time;
+      newTime = true;
+    }
+
+    if (record.wpm > 0 || record.time > 0) profile.records[run.snippetId] = record;
+  }
+
   saveProfile(profile);
 
   const after = levelInfo(profile.xp);
@@ -256,8 +300,40 @@ function recordRun(run) {
     breakdown: breakdown,
     before: before,
     after: after,
-    leveledUp: after.level > before.level
+    leveledUp: after.level > before.level,
+    records: {
+      before: oldRecord,
+      after: run.snippetId ? profile.records[run.snippetId] || null : null,
+      newWpm: newWpm,
+      newTime: newTime
+    }
   };
+}
+
+
+/* The saved record of one snippet: { wpm, time } or null if it was never
+   finished. wpm is the best speed, time the fastest finish in seconds. */
+function getSnippetRecord(snippetId) {
+  return loadProfile().records[snippetId] || null;
+}
+
+
+/* All records at once: { "python-hard-2": { wpm, time }, ... }. */
+function getAllRecords() {
+  return loadProfile().records;
+}
+
+
+/* A record as short text, e.g. "61 WPM · 14.2s", or '' if there is none. */
+function formatRecord(record) {
+  if (!record) return '';
+
+  const parts = [];
+
+  if (record.wpm > 0) parts.push(record.wpm + ' WPM');
+  if (record.time > 0) parts.push(record.time.toFixed(1) + 's');
+
+  return parts.join(' · ');
 }
 
 
@@ -410,7 +486,7 @@ function renderHeaderBadge(pulse) {
    ========================================================== */
 
 // The saved items that belong to the player (nothing else is touched).
-const BACKUP_KEYS = ['profile', 'achievements', 'autoIndent', 'emojis', 'theme', 'appearance'];
+const BACKUP_KEYS = ['profile', 'achievements', 'autoIndent', 'emojis', 'autoMistakes', 'theme', 'appearance'];
 const BACKUP_PREFIX = 'CT1.';
 
 
@@ -508,7 +584,7 @@ function importProgress(code) {
     delete clean.theme;
   }
 
-  ['autoIndent', 'emojis'].forEach((key) => {
+  ['autoIndent', 'emojis', 'autoMistakes'].forEach((key) => {
     if (clean[key] !== undefined && !['on', 'off'].includes(clean[key])) {
       delete clean[key];
     }
@@ -537,7 +613,7 @@ function importProgress(code) {
 const ACHIEVEMENTS_KEY = 'achievements';
 
 // The ranks from lowest to highest (the same ids as RANKS in practice.html).
-const RANK_ORDER = ['grandma', 'slow', 'average', 'good', 'great', 'master'];
+const RANK_ORDER = ['grandma', 'slow', 'average', 'good', 'great', 'master', 'inhumane'];
 
 
 /* Read / write the saved achievements (safe if storage is blocked). */
