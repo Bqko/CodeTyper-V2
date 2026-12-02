@@ -38,9 +38,19 @@
         <img class="profile-avatar" id="profile-avatar" alt="Your avatar: a hooded hacker" width="160" height="160">
 
         <div class="profile-info">
-          <label class="profile-label" for="profile-name">Player name</label>
+          <label class="profile-label" for="profile-name">Display name</label>
           <input class="profile-name-input" id="profile-name" type="text"
                  maxlength="20" autocomplete="off" spellcheck="false">
+
+          <p class="profile-id">
+            <span class="profile-id-label">User ID</span>
+            <code class="profile-id-value" id="profile-id"></code>
+            <button type="button" id="copy-id" class="btn-secondary profile-id-copy">Copy</button>
+          </p>
+          <p class="profile-id-note">
+            Your name is only for display and can be changed any time.
+            Your user ID is unique and can never be changed.
+          </p>
 
           <p class="profile-level" id="profile-level"></p>
 
@@ -92,7 +102,8 @@
       <h2 class="section-title">Backup</h2>
       <p class="section-sub">
         Your progress is saved in this browser only. Create a backup code to
-        keep it safe or to move it to another browser or device.
+        keep it safe or to move it to another browser or device. The backup
+        also carries your user ID.
       </p>
 
       <div class="backup">
@@ -179,6 +190,7 @@
 
       $('profile-avatar').src = avatarImage();
       $('profile-name').value = profile.name;
+      $('profile-id').textContent = profile.id;
 
       $('profile-level').textContent = 'Level ' + info.level + ' · ' + info.title;
       $('profile-xp-text').textContent =
@@ -298,12 +310,36 @@
 
 
     /* ==========================================================
-       4. PLAYER NAME
+       4. DISPLAY NAME AND USER ID
+       The name can be changed. The user ID is only shown (and can be
+       copied), nothing on this page can change it.
        ========================================================== */
 
     $('profile-name').addEventListener('change', () => {
       // setProfileName cleans the text (trims it, limits the length).
       $('profile-name').value = setProfileName($('profile-name').value);
+
+      // The header badge shows the name too.
+      renderHeaderBadge(false);
+    });
+
+    $('copy-id').addEventListener('click', async () => {
+      const button = $('copy-id');
+
+      try {
+        await navigator.clipboard.writeText($('profile-id').textContent);
+        button.textContent = 'Copied';
+      } catch (error) {
+        // Clipboard blocked: select the ID so it can be copied by hand.
+        const range = document.createRange();
+
+        range.selectNodeContents($('profile-id'));
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        button.textContent = 'Press Ctrl+C';
+      }
+
+      setTimeout(() => { button.textContent = 'Copy'; }, 1800);
     });
 
     $('profile-name').addEventListener('keydown', (event) => {

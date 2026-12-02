@@ -23,6 +23,7 @@ const PROFILE_KEY = 'profile';
 const MAX_SAVED_NUMBER = 1e9;   // upper limit for any saved number (XP, runs, ...)
 const AVATAR_IMAGE = 'images/avatar-hacker.svg';   // used if appearance.js is missing
 const MAX_NAME_LENGTH = 20;
+const USER_ID_PATTERN = /^[a-z0-9-]{16,64}$/;   // what a valid user ID looks like
 
 const XP_PER_WORD = 2;          // one "word" = 5 correct characters
 const ACHIEVEMENT_XP = 100;     // bonus for a NEW achievement
@@ -111,6 +112,33 @@ function levelInfo(xp) {
    3. THE SAVED PROFILE
    ========================================================== */
 
+/* Every player gets ONE user ID, created the first time they visit.
+   It is never changed afterwards (only the display name can be changed).
+   Only used if the browser blocks storage: keeps the ID the same
+   for the rest of the visit. */
+let fallbackUserId = '';
+
+function makeUserId() {
+  const cryptoApi = window.crypto;
+
+  // A random UUID, e.g. "3b241101-e2bb-4255-8caf-4136c566a962".
+  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
+    return cryptoApi.randomUUID();
+  }
+
+  // Older browsers: 16 random bytes written as 32 hex characters.
+  const bytes = new Uint8Array(16);
+
+  if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+    cryptoApi.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+
 /* Keeps only the expected fields, with the right types, so a
    damaged or edited save can never break the page. */
 function normalizeProfile(raw) {
@@ -154,9 +182,18 @@ function normalizeProfile(raw) {
     if (wpm > 0 || time > 0) records[id] = { wpm: wpm, time: time };
   });
 
-  const name = typeof source.name === 'string' ? source.name.trim() : '';
+  // The display name: no line breaks or odd spacing, limited length.
+  const name = typeof source.name === 'string'
+    ? source.name.replace(/\s+/g, ' ').trim()
+    : '';
+
+  // The user ID is kept only if it looks valid ('' means "not created yet",
+  // loadProfile creates it).
+  const id = typeof source.id === 'string' && USER_ID_PATTERN.test(source.id)
+    ? source.id : '';
 
   return {
+    id: id,
     name: name ? name.slice(0, MAX_NAME_LENGTH).trim() : 'Anonymous',
     xp: count(source.xp),
     runs: count(source.runs),
@@ -172,11 +209,24 @@ function normalizeProfile(raw) {
 
 
 function loadProfile() {
+  let profile;
+
   try {
-    return normalizeProfile(JSON.parse(localStorage.getItem(PROFILE_KEY)));
+    profile = normalizeProfile(JSON.parse(localStorage.getItem(PROFILE_KEY)));
   } catch (error) {
-    return normalizeProfile(null);
+    profile = normalizeProfile(null);
   }
+
+  // A new player (or a save made before user IDs existed) gets an ID now,
+  // and it is saved straight away so it never changes.
+  if (!profile.id) {
+    if (!fallbackUserId) fallbackUserId = makeUserId();
+
+    profile.id = fallbackUserId;
+    saveProfile(profile);
+  }
+
+  return profile;
 }
 
 
@@ -189,7 +239,8 @@ function saveProfile(profile) {
 }
 
 
-/* Saves a new player name (cleaned and shortened). Returns the name. */
+/* Saves a new display name (cleaned and shortened). Returns the name.
+   The user ID is never touched: it stays the same for good. */
 function setProfileName(name) {
   const profile = loadProfile();
 
@@ -425,7 +476,7 @@ function showToast(message) {
 
 /* ==========================================================
    6. HEADER BADGE
-   Avatar + level + a thin XP bar, in the header of every page.
+   Avatar + name + level + a thin XP bar, in the header of every page.
    It links to the profile page. pulse = true plays a small
    animation (used when the level went up).
    ========================================================== */
@@ -435,7 +486,8 @@ function renderHeaderBadge(pulse) {
 
   if (!links) return;
 
-  const info = levelInfo(loadProfile().xp);
+  const profile = loadProfile();
+  const info = levelInfo(profile.xp);
   let badge = document.getElementById('profile-badge');
 
   if (!badge) {
@@ -447,7 +499,10 @@ function renderHeaderBadge(pulse) {
     badge.innerHTML =
       '<img class="profile-badge-img" alt="" width="30" height="30">' +
       '<span class="profile-badge-text">' +
-        '<span class="profile-badge-level"></span>' +
+        '<span class="profile-badge-top">' +
+          '<span class="profile-badge-name"></span>' +
+          '<span class="profile-badge-level"></span>' +
+        '</span>' +
         '<span class="profile-badge-bar"><i></i></span>' +
       '</span>';
 
@@ -460,16 +515,17 @@ function renderHeaderBadge(pulse) {
   }
 
   badge.querySelector('img').src = avatarImage();
+  badge.querySelector('.profile-badge-name').textContent = profile.name;
   badge.querySelector('.profile-badge-level').textContent = 'Lv ' + info.level;
   badge.querySelector('.profile-badge-bar i').style.width =
     Math.round(info.progress * 100) + '%';
 
   badge.setAttribute(
     'aria-label',
-    'Profile: level ' + info.level + ', ' + info.title + ', ' +
+    'Profile of ' + profile.name + ': level ' + info.level + ', ' + info.title + ', ' +
     info.intoLevel + ' of ' + info.needed + ' XP'
   );
-  badge.title = 'Level ' + info.level + ' · ' + info.title;
+  badge.title = profile.name + ' · Level ' + info.level + ' · ' + info.title;
 
   if (pulse) {
     badge.classList.remove('pulse');
@@ -540,9 +596,14 @@ function importProgress(code) {
   }
 
   // The profile is rebuilt through normalizeProfile, so it is always valid.
+  // A backup made before user IDs existed has none, so this device keeps its own.
   if (clean.profile !== undefined) {
     try {
-      clean.profile = JSON.stringify(normalizeProfile(JSON.parse(clean.profile)));
+      const restored = normalizeProfile(JSON.parse(clean.profile));
+
+      if (!restored.id) restored.id = loadProfile().id;
+
+      clean.profile = JSON.stringify(restored);
     } catch (error) {
       return { ok: false, message: 'The profile in the backup is damaged.' };
     }

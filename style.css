@@ -2615,7 +2615,7 @@ nav {
    the results panel of practice.html.)
    ========================================================== */
 
-/* ---------- Header badge: avatar + level + thin XP bar ---------- */
+/* ---------- Header badge: avatar + name + level + thin XP bar ---------- */
 
 .nav-links a.profile-badge {
   display: flex;
@@ -2658,11 +2658,39 @@ nav {
 }
 
 
+/* Name and level share one row, so the badge keeps its height. */
+.profile-badge-top {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+
+.profile-badge-name {
+  min-width: 0;
+  max-width: 8rem;
+
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+
+  /* A long name is cut with "..." instead of stretching the header. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
 .profile-badge-level {
+  flex: none;
+  margin-left: auto;
+
   font-family: var(--mono);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
+  color: var(--ink-soft);
 }
 
 
@@ -2979,6 +3007,48 @@ nav {
 .profile-total {
   margin: 0.6rem 0 0;
   font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+
+/* The user ID: shown under the name, can be copied but not edited. */
+.profile-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.2rem 0 0;
+}
+
+
+.profile-id-label {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+
+.profile-id-value {
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+
+.profile-id-copy {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+
+.profile-id-note {
+  margin: 0.4rem 0 1rem;
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 
@@ -3826,6 +3896,11 @@ a.btn {
 
   .nav-links {
     gap: 1rem;
+  }
+
+  /* A shorter name in the header badge on small screens. */
+  .profile-badge-name {
+    max-width: 5rem;
   }
 
   .home-section {
