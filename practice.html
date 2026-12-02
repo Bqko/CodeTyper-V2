@@ -22,6 +22,7 @@
         <a href="index.html">Home</a>
         <a href="practice.html" aria-current="page">Practice</a>
         <a href="snippets.html">Snippets</a>
+        <a href="my-snippets.html">My snippets</a>
         <a href="customize.html">Customize</a>
         <button id="theme-toggle" class="btn-secondary">Dark Mode</button>
       </div>
@@ -247,6 +248,7 @@
   <script src="theme.js"></script>
   <script src="highlight.js"></script>
   <script src="snippet-tools.js"></script>
+  <script src="custom-snippets.js"></script>
   <script src="progress.js"></script>
   <script>
     /* ==========================================================
@@ -981,6 +983,31 @@
        the link made by the "Practice this snippet" button on the Snippets page).
        Sets the dropdowns to match it. Returns false if there is no such snippet. */
     function loadSnippetFromHash() {
+      // Your own snippet (practice.html#my-3, from the My snippets page).
+      // It is marked `custom`, so it gives no XP, records or achievements.
+      const customMatch = /^#(my-\d+)$/.exec(location.hash);
+
+      if (customMatch) {
+        const custom = typeof getCustomSnippet === 'function'
+          ? getCustomSnippet(customMatch[1])
+          : null;
+
+        if (!custom) return false;
+
+        langSelect.value = custom.language;
+        difficultySelect.value = custom.difficulty;
+
+        startSnippet({
+          code: custom.code,
+          title: custom.title,
+          language: custom.language,
+          id: custom.id,
+          custom: true
+        });
+
+        return true;
+      }
+
       const match = /^#([a-z]+)-([a-z]+)-(\d+)$/.exec(location.hash);
 
       if (!match) return false;
@@ -1187,24 +1214,31 @@
       const wpmValue = parseInt($('stat-wpm').textContent, 10) || 0;
       const shown = showRank(wpmValue, difficultySelect.value);
 
-      // XP for this run (progress.js), its animation, and the level-up banner.
-      const run = recordRun({
-        snippetId: currentSnippet && currentSnippet.id,
-        difficulty: difficultySelect.value,
-        rankId: shown.rank.id,
-        wpm: wpmValue,
-        time: parseFloat($('stat-time').textContent) || 0,
-        accuracy: totalKeystrokes ? correctKeystrokes / totalKeystrokes : 1,
-        correctChars: correctCount,
-        newAchievement: shown.isNewAchievement
-      });
+      if (currentSnippet && currentSnippet.custom) {
+        // Your own snippet: the result and rank are shown, but it gives
+        // no XP, records or achievements, and it is not counted in your
+        // statistics.
+        showCustomResult();
+      } else {
+        // XP for this run (progress.js), its animation, and the level-up banner.
+        const run = recordRun({
+          snippetId: currentSnippet && currentSnippet.id,
+          difficulty: difficultySelect.value,
+          rankId: shown.rank.id,
+          wpm: wpmValue,
+          time: parseFloat($('stat-time').textContent) || 0,
+          accuracy: totalKeystrokes ? correctKeystrokes / totalKeystrokes : 1,
+          correctChars: correctCount,
+          newAchievement: shown.isNewAchievement
+        });
 
-      showXpResult(run);
-      showRecordResult(run.records);
-      showRecordLine();
-      renderHeaderBadge(run.leveledUp);
+        showXpResult(run);
+        showRecordResult(run.records);
+        showRecordLine();
+        renderHeaderBadge(run.leveledUp);
 
-      if (run.leveledUp) spawnLevelUp(run, shown.isNewAchievement ? 1 : 0);
+        if (run.leveledUp) spawnLevelUp(run, shown.isNewAchievement ? 1 : 0);
+      }
 
       // The "Explain this code" button, if this snippet has an explanation.
       explainBox.hidden = !(currentSnippet && currentSnippet.summary);
@@ -1234,14 +1268,32 @@
        while you type, and on the results screen after a run.
        ========================================================== */
 
+    /* On the results screen of one of YOUR snippets: no XP block, and a
+       short line saying why. */
+    function showCustomResult() {
+      $('result-xp').style.display = 'none';
+
+      $('record-result').classList.remove('is-new');
+      $('record-result').textContent =
+        'Your own snippet: it gives no XP, records or achievements.';
+
+      showRecordLine();
+    }
+
+
     /* The line above the stats: the record of the snippet that is open. */
     function showRecordLine() {
       const line = $('record-line');
-      const record = currentSnippet && currentSnippet.id
+      const record = currentSnippet && currentSnippet.id && !currentSnippet.custom
         ? getSnippetRecord(currentSnippet.id)
         : null;
 
       line.textContent = '';
+
+      if (currentSnippet && currentSnippet.custom) {
+        line.textContent = '\uD83D\uDCDD Your own snippet: no XP, records or achievements.';
+        return;
+      }
 
       if (!currentSnippet || !currentSnippet.id) return;
 
@@ -1490,7 +1542,10 @@
       $('rank-line').textContent = rank.line;
 
       // Each rank + difficulty is its own achievement, unlocked the first time.
-      const achievement = unlockAchievement(rank.id, difficulty);
+      // (Your own snippets never unlock achievements.)
+      const achievement = currentSnippet && currentSnippet.custom
+        ? { isNew: false, lowerCount: 0 }
+        : unlockAchievement(rank.id, difficulty);
       const isNewAchievement = achievement.isNew;
 
       // Clear leftovers from a previous run, then add this rank's effects.
@@ -2062,6 +2117,7 @@
       xpBarTimers.forEach(clearTimeout);
       xpBarTimers = [];
       $('result-xp').classList.remove('level-up');
+      $('result-xp').style.display = '';   // shown again (it is hidden for your own snippets)
     }
 
 

@@ -542,7 +542,7 @@ function renderHeaderBadge(pulse) {
    ========================================================== */
 
 // The saved items that belong to the player (nothing else is touched).
-const BACKUP_KEYS = ['profile', 'achievements', 'autoIndent', 'emojis', 'autoMistakes', 'theme', 'appearance'];
+const BACKUP_KEYS = ['profile', 'achievements', 'autoIndent', 'emojis', 'autoMistakes', 'theme', 'appearance', 'customSnippets'];
 const BACKUP_PREFIX = 'CT1.';
 
 
@@ -636,6 +636,19 @@ function importProgress(code) {
         clean.appearance = JSON.stringify(sanitizeAppearance(JSON.parse(clean.appearance)));
       } catch (error) {
         return { ok: false, message: 'The appearance in the backup is damaged.' };
+      }
+    }
+  }
+
+  // Custom snippets: rebuilt through custom-snippets.js, so only valid ones stay.
+  if (clean.customSnippets !== undefined) {
+    if (typeof sanitizeCustomSnippets !== 'function') {
+      delete clean.customSnippets;
+    } else {
+      try {
+        clean.customSnippets = JSON.stringify(sanitizeCustomSnippets(JSON.parse(clean.customSnippets)));
+      } catch (error) {
+        return { ok: false, message: 'The custom snippets in the backup are damaged.' };
       }
     }
   }

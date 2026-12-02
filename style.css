@@ -3554,8 +3554,10 @@ a.logo {
 /* Home / Practice links + the theme button. */
 .nav-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1.5rem;
+  justify-content: flex-end;
+  gap: 0.6rem 1.5rem;
 }
 
 
@@ -4113,4 +4115,255 @@ a.practice-btn {
 /* Pink glow around the screen edges when the achievement banner appears. */
 .achievement-glow[data-tier="inhumane"] {
   box-shadow: inset 0 0 160px 24px color-mix(in srgb, var(--inhuman) 60%, transparent);
+}
+
+
+/* ==========================================================
+   19. MY SNIPPETS PAGE (my-snippets.html)
+   Built on the Snippets page styles (15G: .library, .chip,
+   .snippet-item, .snippet-detail, .code-box ...). Only what is
+   different lives here: the "New snippet" header, the search box,
+   the card-style list, and the add / edit form.
+   ========================================================== */
+
+/* ---------- Left side: count + "New snippet" button ---------- */
+
+/* The left column is a stack: header, search and filters stay in
+   place, and only the list of cards scrolls. */
+.my-side {
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+  padding-left: 4px;
+}
+
+
+.my-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  margin-bottom: 1rem;
+}
+
+
+.my-side-count {
+  margin: 0;
+
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+
+.my-new-btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+
+.my-new-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+.my-search {
+  margin-bottom: 0.9rem;
+}
+
+
+/* ---------- The list: one small card per snippet ---------- */
+
+.my-list {
+  display: grid;
+  gap: 0.5rem;
+
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 3px 0.25rem 3px 3px;
+
+  list-style: none;
+  overflow-y: auto;
+}
+
+
+.my-item {
+  padding: 0.65rem 0.8rem;
+
+  border: 1px solid var(--rule);
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+
+.my-item:hover {
+  border-color: var(--ink-soft);
+  background: var(--surface);
+}
+
+
+.my-item.active {
+  border-color: color-mix(in srgb, var(--stamp) 45%, var(--rule));
+  border-left-color: var(--stamp);
+  background: color-mix(in srgb, var(--stamp) 10%, var(--surface));
+}
+
+
+.my-item .snippet-item-name {
+  overflow-wrap: anywhere;
+}
+
+
+.my-item-meta {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+
+/* ---------- Right side: the selected snippet ---------- */
+
+.my-detail .detail-title {
+  overflow-wrap: anywhere;
+}
+
+
+/* A line of feedback such as "Changes saved." Hidden when empty. */
+.my-notice {
+  min-height: 0;
+  margin: 0 0 1rem;
+}
+
+
+.my-notice:empty {
+  display: none;
+}
+
+
+.my-note {
+  margin: 0.75rem 0 0;
+
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+
+/* Edit and Delete, under the code. */
+.my-manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+
+  border-top: 1px solid var(--rule);
+}
+
+
+.my-manage button {
+  padding: 0.5rem 1.1rem;
+  font-size: 0.9rem;
+}
+
+
+.my-danger {
+  color: var(--error);
+}
+
+
+.my-danger:hover {
+  border-color: var(--error);
+}
+
+
+/* Nothing saved yet. */
+.my-empty {
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+
+
+.my-empty p {
+  max-width: 44ch;
+  margin: 0.75rem auto 1.5rem;
+  color: var(--ink-soft);
+}
+
+
+/* ---------- The add / edit form ---------- */
+
+.snippet-detail .custom-form {
+  max-width: none;
+  margin-top: 1.25rem;
+}
+
+
+.custom-row {
+  margin-bottom: 1rem;
+}
+
+
+/* Language and difficulty side by side. */
+.custom-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+
+.custom-pair .custom-row {
+  flex: 1 1 180px;
+}
+
+
+.custom-input,
+.custom-select {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+
+  font-family: var(--sans);
+  font-size: 0.95rem;
+}
+
+
+.custom-input:focus,
+.custom-select:focus {
+  border-color: var(--stamp);
+  outline: none;
+}
+
+
+/* The code box: code is never wrapped, long lines scroll sideways. */
+.custom-code {
+  min-height: 12rem;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+}
+
+
+.custom-counter {
+  margin: 0.4rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+
+.custom-counter.error {
+  color: var(--error);
 }

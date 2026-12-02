@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Add your own code snippets to practice typing. Only you can see them.">
+<title>My snippets — CodeTyper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="appearance.js"></script>
+</head>
+<body class="page-wide">
+
+  <!-- ==================== HEADER / NAVIGATION ==================== -->
+  <!-- (the profile badge is added to the links by progress.js) -->
+  <header>
+    <nav>
+      <a class="logo" href="index.html">CodeTyper</a>
+
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="practice.html">Practice</a>
+        <a href="snippets.html">Snippets</a>
+        <a href="my-snippets.html" aria-current="page">My snippets</a>
+        <a href="customize.html">Customize</a>
+        <button id="theme-toggle" class="btn-secondary">Dark Mode</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ==================== INTRO ==================== -->
+    <section class="library-intro">
+      <h1>My snippets</h1>
+      <p>
+        Add your own code to practice typing. Your snippets are private:
+        they are saved in this browser only, never added to the official
+        snippets, and nobody else can see them. They are included in your
+        backup code. They give no XP, records or achievements.
+      </p>
+    </section>
+
+
+    <!-- ==================== MY SNIPPETS ==================== -->
+    <section class="library my-library">
+
+      <!-- Left: the "New snippet" button, search, filter and your snippets -->
+      <div class="library-side my-side">
+        <div class="my-side-head">
+          <p class="my-side-count" id="side-count"></p>
+          <button type="button" id="new-btn" class="btn-primary my-new-btn">+ New snippet</button>
+        </div>
+
+        <!-- Hidden while you have no snippets (JavaScript) -->
+        <div id="my-tools">
+          <input class="custom-input my-search" id="search" type="search"
+                 placeholder="Search your snippets" aria-label="Search your snippets"
+                 autocomplete="off" spellcheck="false">
+
+          <div class="filters">
+            <div class="filter-row" id="language-filters" role="group" aria-label="Language"></div>
+          </div>
+        </div>
+
+        <p class="library-count" id="library-count" aria-live="polite"></p>
+
+        <ul class="snippet-lists my-list" id="my-list"></ul>
+      </div>
+
+      <!-- Right: the selected snippet, or the form to add / edit one -->
+      <article class="snippet-detail my-detail" id="my-detail" aria-live="polite"></article>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer>
+    <p>&copy; 2026 CodeType. All rights reserved.</p>
+  </footer>
+
+  <script src="theme.js"></script>
+  <script src="highlight.js"></script>
+  <script src="snippet-tools.js"></script>
+  <script src="custom-snippets.js"></script>
+  <script src="progress.js"></script>
+  <script>
+    /* ==========================================================
+       MY SNIPPETS PAGE
+       Your own snippets, laid out like the Snippets page: a list on
+       the left, the selected snippet on the right. The right side is
+       also where you add and edit snippets (the "+ New snippet" button).
+
+       custom-snippets.js does the saving. "Practice" opens
+       practice.html#my-3, and practice.html loads that snippet.
+       ========================================================== */
+
+    const missingFiles = [];
+
+    if (typeof tokenize === 'undefined') missingFiles.push('highlight.js');
+    if (typeof loadCustomSnippets === 'undefined') missingFiles.push('custom-snippets.js');
+    if (typeof DIFFICULTIES === 'undefined') missingFiles.push('snippet-tools.js');
+    if (typeof recordRun === 'undefined') missingFiles.push('progress.js');
+
+    if (missingFiles.length > 0) {
+      const message =
+        'Missing file: ' + missingFiles.join(' and ') + '. Put ' +
+        (missingFiles.length > 1 ? 'them' : 'it') +
+        ' in the same folder as my-snippets.html and refresh the page.';
+
+      document.querySelector('.library-intro p').textContent = message;
+      throw new Error(message);   // stops the rest of the script
+    }
+
+
+    const $ = (id) => document.getElementById(id);
+
+
+    /* ==========================================================
+       1. STATE
+       ========================================================== */
+
+    let mode = 'view';           // 'view' = a snippet is shown, 'edit' = the form is shown
+    let selectedId = null;       // the snippet that is open (or was open before "New")
+    let editingId = null;        // the snippet in the form, or null when adding a new one
+    let formDirty = false;       // true once something was typed in the form
+
+    let languageFilter = 'all';
+    let searchText = '';
+
+
+    /* ==========================================================
+       2. THE LIST (left side)
+       ========================================================== */
+
+    /* All snippets, newest first. */
+    function allSnippets() {
+      return [...loadCustomSnippets()].reverse();
+    }
+
+
+    function filtersAreOn() {
+      return languageFilter !== 'all' || searchText.trim() !== '';
+    }
+
+
+    /* The snippets that match the language buttons and the search box
+       (the search looks at the title and at the code). */
+    function visibleSnippets() {
+      const query = searchText.trim().toLowerCase();
+
+      return allSnippets().filter((snippet) =>
+        (languageFilter === 'all' || snippet.language === languageFilter) &&
+        (!query ||
+          snippet.title.toLowerCase().includes(query) ||
+          snippet.code.toLowerCase().includes(query))
+      );
+    }
+
+
+    function lineCountText(snippet) {
+      const lines = snippet.code.split('\n').length;
+
+      return lines + (lines === 1 ? ' line' : ' lines');
+    }
+
+
+    /* Small coloured label such as "Hard". */
+    function difficultyBadge(difficulty) {
+      return makeElement('span', 'badge badge-' + difficulty, difficultyLabel(difficulty));
+    }
+
+
+    /* "All" plus one button for each language. */
+    function renderFilters() {
+      const row = $('language-filters');
+
+      row.innerHTML = '';
+      row.appendChild(makeElement('span', 'filter-label', 'Language'));
+
+      [{ id: 'all', label: 'All' },
+        ...Object.keys(LANGUAGE_NAMES).map((id) => ({ id: id, label: LANGUAGE_NAMES[id] }))
+      ].forEach((option) => {
+        const button = makeElement('button', 'chip', option.label);
+
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(option.id === languageFilter));
+
+        button.addEventListener('click', () => {
+          languageFilter = option.id;
+          renderFilters();
+          filtersChanged();
+        });
+
+        row.appendChild(button);
+      });
+    }
+
+
+    /* Draws the left side: count, "New" button, filters and the cards. */
+    function renderSide() {
+      const total = allSnippets().length;
+      const items = visibleSnippets();
+      const list = $('my-list');
+
+      $('side-count').textContent = total + ' / ' + MAX_CUSTOM_SNIPPETS + ' saved';
+      $('my-tools').hidden = total === 0;
+
+      // At the limit, the button is switched off and says why.
+      const full = total >= MAX_CUSTOM_SNIPPETS;
+
+      $('new-btn').disabled = full;
+      $('new-btn').title = full
+        ? 'You can save up to ' + MAX_CUSTOM_SNIPPETS + ' snippets. Delete one first.'
+        : '';
+
+      $('library-count').textContent = total === 0
+        ? ''
+        : filtersAreOn()
+          ? items.length + ' of ' + total + (total === 1 ? ' snippet' : ' snippets')
+          : total + (total === 1 ? ' snippet' : ' snippets');
+
+      list.innerHTML = '';
+
+      items.forEach((snippet) => {
+        const row = document.createElement('li');
+        const button = makeElement('button', 'snippet-item my-item');
+        const titleBox = makeElement('span', 'snippet-item-title');
+
+        button.type = 'button';
+        button.dataset.id = snippet.id;
+
+        titleBox.append(
+          makeElement('span', 'snippet-item-name', snippet.title),
+          makeElement(
+            'span',
+            'my-item-meta',
+            LANGUAGE_NAMES[snippet.language] + ' · ' + lineCountText(snippet)
+          )
+        );
+
+        button.append(titleBox, difficultyBadge(snippet.difficulty));
+        button.addEventListener('click', () => selectSnippet(snippet.id, true));
+
+        row.appendChild(button);
+        list.appendChild(row);
+      });
+
+      markSelected();
+    }
+
+
+    /* Highlights the open snippet in the list (also while it is being edited). */
+    function markSelected() {
+      const activeId = mode === 'view' ? selectedId : editingId;
+
+      $('my-list').querySelectorAll('.snippet-item').forEach((button) => {
+        const active = button.dataset.id === activeId;
+
+        button.classList.toggle('active', active);
+
+        if (active) {
+          button.setAttribute('aria-current', 'true');
+        } else {
+          button.removeAttribute('aria-current');
+        }
+      });
+    }
+
+
+    /* The language buttons or the search changed. While you are in the
+       form it stays open; otherwise the first match is shown. */
+    function filtersChanged() {
+      renderSide();
+
+      if (mode === 'view') showCurrentOrFirst();
+    }
+
+
+    /* ==========================================================
+       3. CHOOSING WHAT IS SHOWN (right side)
+       ========================================================== */
+
+    /* Asks before throwing away something typed in the form. */
+    function confirmDiscard() {
+      if (mode !== 'edit' || !formDirty) return true;
+
+      return window.confirm('Discard your unsaved changes?');
+    }
+
+
+    /* On a narrow screen the right side is below the list, so scroll to it. */
+    function scrollToDetail() {
+      const narrow = window.matchMedia && window.matchMedia('(max-width: 720px)').matches;
+
+      if (narrow) $('my-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+
+    /* Shows one snippet. The address becomes #my-3, so the page can be
+       bookmarked (practice.html uses the same ids). */
+    function openSnippet(snippet, message, isError) {
+      mode = 'view';
+      editingId = null;
+      formDirty = false;
+      selectedId = snippet.id;
+
+      markSelected();
+      renderDetail(snippet, message, isError);
+      history.replaceState(null, '', '#' + snippet.id);
+    }
+
+
+    /* The user clicked a snippet in the list. */
+    function selectSnippet(id, scroll) {
+      const snippet = getCustomSnippet(id);
+
+      if (!snippet || !confirmDiscard()) return;
+
+      openSnippet(snippet);
+
+      if (scroll) scrollToDetail();
+    }
+
+
+    /* Keeps the open snippet if it still matches the filters, otherwise opens
+       the first one. With nothing to show, the empty message appears. */
+    function showCurrentOrFirst(message, isError) {
+      const items = visibleSnippets();
+      const target = items.find((snippet) => snippet.id === selectedId) || items[0];
+
+      if (target) {
+        openSnippet(target, message, isError);
+        return;
+      }
+
+      mode = 'view';
+      editingId = null;
+      formDirty = false;
+      selectedId = null;
+
+      markSelected();
+      history.replaceState(null, '', location.pathname + location.search);
+      renderEmpty(message, isError);
+    }
+
+
+    /* The "+ New snippet" button. */
+    function startNew() {
+      if (!confirmDiscard()) return;
+
+      openEditor(null);
+      scrollToDetail();
+    }
+
+
+    /* ==========================================================
+       4. SHOWING ONE SNIPPET (right side)
+       ========================================================== */
+
+    /* A line of feedback ("Changes saved."). It is empty and hidden when there is nothing to say. */
+    function makeNotice(message, isError) {
+      const notice = makeElement('p', 'backup-message my-notice', message || '');
+
+      notice.setAttribute('role', 'status');
+      notice.classList.toggle('error', Boolean(isError));
+
+      return notice;
+    }
+
+
+    /* Draws the code with line numbers and syntax colours.
+       tokenize() (highlight.js) gives a token type for every character;
+       neighbouring characters with the same type share one <span>. */
+    function renderCode(container, code, language) {
+      const types = tokenize(code, language);
+
+      container.innerHTML = '';
+
+      let line = makeElement('div', 'code-line');
+      let run = '';
+      let runType = null;
+
+      function flush() {
+        if (!run) return;
+
+        const span = document.createElement('span');
+
+        span.textContent = run;
+        if (runType) span.dataset.t = runType;
+
+        line.appendChild(span);
+        run = '';
+      }
+
+      container.appendChild(line);
+
+      for (let i = 0; i < code.length; i++) {
+        if (code[i] === '\n') {
+          flush();
+          line = makeElement('div', 'code-line');
+          container.appendChild(line);
+          continue;
+        }
+
+        if (run && types[i] !== runType) flush();
+        if (!run) runType = types[i];
+
+        run += code[i];
+      }
+
+      flush();
+    }
+
+
+    /* The "Copy code" button. */
+    function makeCopyButton(code) {
+      const button = makeElement('button', 'btn-secondary copy-btn', 'Copy code');
+
+      button.type = 'button';
+
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(code);
+          button.textContent = 'Copied!';
+        } catch (error) {
+          button.textContent = 'Could not copy';
+        }
+
+        setTimeout(() => { button.textContent = 'Copy code'; }, 1600);
+      });
+
+      return button;
+    }
+
+
+    function deleteSnippet(snippet) {
+      if (!window.confirm('Delete \u201C' + snippet.title + '\u201D? This cannot be undone.')) return;
+
+      if (!deleteCustomSnippet(snippet.id)) {
+        renderDetail(snippet, 'Could not delete this snippet.', true);
+        return;
+      }
+
+      selectedId = null;
+      renderSide();
+      showCurrentOrFirst('Snippet deleted.');
+    }
+
+
+    /* Fills the right side with one snippet. */
+    function renderDetail(snippet, message, isError) {
+      const detail = $('my-detail');
+
+      detail.innerHTML = '';
+
+      // Title, language and difficulty.
+      const head = makeElement('div', 'detail-head');
+      const meta = makeElement('div', 'detail-meta');
+
+      meta.append(
+        makeElement('span', 'badge badge-lang', LANGUAGE_NAMES[snippet.language] || snippet.language),
+        difficultyBadge(snippet.difficulty)
+      );
+
+      head.append(makeElement('h2', 'detail-title', snippet.title), meta);
+
+      // The code, in a box with a small bar on top (Copy and Practice).
+      const codeBox = makeElement('div', 'code-box');
+      const bar = makeElement('div', 'code-box-bar');
+      const codeView = makeElement('div', 'code-view');
+
+      codeView.setAttribute('role', 'region');
+      codeView.setAttribute('aria-label', 'Code');
+      renderCode(codeView, snippet.code, snippet.language);
+
+      const practiceLink = makeElement('a', 'btn btn-primary practice-btn', 'Practice this snippet');
+
+      practiceLink.href = 'practice.html#' + snippet.id;
+
+      const barActions = makeElement('div', 'code-box-actions');
+
+      barActions.append(makeCopyButton(snippet.code), practiceLink);
+      bar.append(makeElement('span', '', lineCountText(snippet)), barActions);
+      codeBox.append(bar, codeView);
+
+      // Edit and Delete live under the code, away from the Practice button.
+      const edit = makeElement('button', 'btn-secondary', 'Edit');
+      const remove = makeElement('button', 'btn-secondary my-danger', 'Delete');
+
+      edit.type = 'button';
+      remove.type = 'button';
+
+      edit.addEventListener('click', () => {
+        openEditor(snippet);
+        scrollToDetail();
+      });
+
+      remove.addEventListener('click', () => deleteSnippet(snippet));
+
+      const manage = makeElement('div', 'my-manage');
+
+      manage.append(edit, remove);
+
+      detail.append(
+        makeNotice(message, isError),
+        head,
+        codeBox,
+        makeElement(
+          'p',
+          'my-note',
+          '🔒 Private: saved in this browser only. Typing it gives no XP, records or achievements.'
+        ),
+        manage
+      );
+    }
+
+
+    /* The right side when there is nothing to show. */
+    function renderEmpty(message, isError) {
+      const detail = $('my-detail');
+
+      detail.innerHTML = '';
+      detail.append(makeNotice(message, isError));
+
+      if (allSnippets().length > 0) {
+        detail.appendChild(makeElement('p', 'detail-empty', 'No snippets match these filters.'));
+        return;
+      }
+
+      const box = makeElement('div', 'my-empty');
+      const create = makeElement('button', 'btn-primary', 'Create your first snippet');
+
+      create.type = 'button';
+      create.addEventListener('click', startNew);
+
+      box.append(
+        makeElement('h2', 'detail-title', 'No snippets yet'),
+        makeElement(
+          'p',
+          '',
+          'Write or paste any code you want to practice typing. Pick a language and a difficulty, and it will appear here.'
+        ),
+        create
+      );
+
+      detail.appendChild(box);
+    }
+
+
+    /* ==========================================================
+       5. THE FORM (right side): add a new snippet or edit one
+       ========================================================== */
+
+    /* Draws the form. `snippet` is the one to edit, or null for a new one. */
+    function openEditor(snippet) {
+      mode = 'edit';
+      editingId = snippet ? snippet.id : null;
+      formDirty = false;
+
+      markSelected();
+
+      // Only fixed text goes into innerHTML here. The snippet's own text
+      // is set with .value / textContent below.
+      const detail = $('my-detail');
+
+      detail.innerHTML =
+        '<h2 class="detail-title" id="form-title"></h2>' +
+        '<div class="custom-form my-form">' +
+          '<div class="custom-row">' +
+            '<label class="profile-label" for="c-title">Title</label>' +
+            '<input class="custom-input" id="c-title" type="text" maxlength="' + MAX_CUSTOM_TITLE + '" ' +
+                   'autocomplete="off" spellcheck="false">' +
+          '</div>' +
+          '<div class="custom-pair">' +
+            '<div class="custom-row">' +
+              '<label class="profile-label" for="c-language">Language</label>' +
+              '<select class="custom-select" id="c-language"></select>' +
+            '</div>' +
+            '<div class="custom-row">' +
+              '<label class="profile-label" for="c-difficulty">Difficulty</label>' +
+              '<select class="custom-select" id="c-difficulty"></select>' +
+            '</div>' +
+          '</div>' +
+          '<div class="custom-row">' +
+            '<label class="profile-label" for="c-code">Code</label>' +
+            '<textarea class="backup-code custom-code" id="c-code" rows="10" spellcheck="false" ' +
+                      'autocomplete="off" autocapitalize="off" ' +
+                      'placeholder="Paste or write the code you want to type."></textarea>' +
+            '<p class="custom-counter" id="c-counter"></p>' +
+          '</div>' +
+          '<div class="backup-actions">' +
+            '<button type="button" id="c-save" class="btn-primary"></button>' +
+            '<button type="button" id="c-cancel" class="btn-secondary">Cancel</button>' +
+          '</div>' +
+          '<p class="backup-message" id="c-message" role="status"></p>' +
+        '</div>';
+
+      Object.entries(LANGUAGE_NAMES).forEach(([id, label]) => {
+        $('c-language').appendChild(Object.assign(document.createElement('option'), {
+          value: id, textContent: label
+        }));
+      });
+
+      DIFFICULTIES.forEach((difficulty) => {
+        $('c-difficulty').appendChild(Object.assign(document.createElement('option'), {
+          value: difficulty.id, textContent: difficulty.label
+        }));
+      });
+
+      $('form-title').textContent = snippet ? 'Edit snippet' : 'New snippet';
+      $('c-save').textContent = snippet ? 'Save changes' : 'Save snippet';
+
+      if (snippet) {
+        $('c-title').value = snippet.title;
+        $('c-language').value = snippet.language;
+        $('c-difficulty').value = snippet.difficulty;
+        $('c-code').value = snippet.code;
+      }
+
+      updateCounter();
+
+      ['c-title', 'c-language', 'c-difficulty', 'c-code'].forEach((id) => {
+        $(id).addEventListener('input', () => { formDirty = true; });
+        $(id).addEventListener('change', () => { formDirty = true; });
+      });
+
+      $('c-code').addEventListener('input', updateCounter);
+      $('c-cancel').addEventListener('click', cancelEditing);
+      $('c-save').addEventListener('click', saveForm);
+
+      $('c-title').focus({ preventScroll: true });
+    }
+
+
+    function showFormMessage(text, isError) {
+      const message = $('c-message');
+
+      message.textContent = text;
+      message.classList.toggle('error', Boolean(isError));
+    }
+
+
+    function updateCounter() {
+      const code = cleanCustomCode($('c-code').value);
+      const lines = code ? code.split('\n').length : 0;
+      const counter = $('c-counter');
+
+      counter.textContent =
+        lines + ' / ' + MAX_CUSTOM_LINES + ' lines · ' +
+        code.length + ' / ' + MAX_CUSTOM_CODE + ' characters';
+
+      counter.classList.toggle(
+        'error',
+        lines > MAX_CUSTOM_LINES || code.length > MAX_CUSTOM_CODE
+      );
+    }
+
+
+    function cancelEditing() {
+      if (!confirmDiscard()) return;
+
+      mode = 'view';
+      editingId = null;
+      formDirty = false;
+
+      showCurrentOrFirst();
+    }
+
+
+    function saveForm() {
+      const input = {
+        title: $('c-title').value,
+        language: $('c-language').value,
+        difficulty: $('c-difficulty').value,
+        code: $('c-code').value
+      };
+
+      const wasEditing = Boolean(editingId);
+      const result = wasEditing
+        ? updateCustomSnippet(editingId, input)
+        : addCustomSnippet(input);
+
+      if (!result.ok) {
+        showFormMessage(result.message, true);
+        return;
+      }
+
+      // If the filters would hide the snippet that was just saved, clear them.
+      const savedIsVisible = visibleSnippets().some((snippet) => snippet.id === result.snippet.id);
+
+      if (!savedIsVisible) {
+        languageFilter = 'all';
+        searchText = '';
+        $('search').value = '';
+        renderFilters();
+      }
+
+      renderSide();
+      openSnippet(
+        result.snippet,
+        wasEditing ? 'Changes saved.' : 'Snippet saved. You can practice it now.'
+      );
+    }
+
+
+    /* ==========================================================
+       6. START
+       ========================================================== */
+
+    $('new-btn').addEventListener('click', startNew);
+
+    $('search').addEventListener('input', () => {
+      searchText = $('search').value;
+      filtersChanged();
+    });
+
+    // Leaving the page with an unsaved form: the browser asks first.
+    window.addEventListener('beforeunload', (event) => {
+      if (mode === 'edit' && formDirty) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+
+    // A snippet named in the address (#my-3) is opened first.
+    const wantedId = location.hash.slice(1);
+
+    if (CUSTOM_ID_PATTERN.test(wantedId) && getCustomSnippet(wantedId)) {
+      selectedId = wantedId;
+    }
+
+    renderFilters();
+    renderSide();
+    showCurrentOrFirst();
+  </script>
+</body>
+</html>
