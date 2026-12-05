@@ -4367,3 +4367,60 @@ a.practice-btn {
 .custom-counter.error {
   color: var(--error);
 }
+
+
+/* ==========================================================
+   20. CLOUD SAVE (the panel on profile.html)
+   Who is signed in, the sync status, and the buttons. The status
+   line and buttons reuse .backup-message and .backup-actions.
+   ========================================================== */
+
+.cloud-panel {
+  max-width: 640px;
+}
+
+
+.cloud-account {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+
+.cloud-photo {
+  flex: none;
+  width: 44px;
+  height: 44px;
+
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+
+.cloud-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+
+.cloud-name,
+.cloud-email {
+  overflow-wrap: anywhere;
+}
+
+
+.cloud-email {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+
+.cloud-note {
+  max-width: 60ch;
+  margin: 1.25rem 0 0;
+
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}

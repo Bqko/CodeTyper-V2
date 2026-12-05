@@ -87,6 +87,8 @@
   <script src="snippet-tools.js"></script>
   <script src="custom-snippets.js"></script>
   <script src="progress.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="cloud-sync.js"></script>
   <script>
     /* ==========================================================
        MY SNIPPETS PAGE
@@ -717,6 +719,11 @@
       searchText = $('search').value;
       filtersChanged();
     });
+
+    // Cloud save (cloud-sync.js) reloads the page after loading newer data from
+    // the cloud, but not while a form has unsaved text.
+    window.cloudSyncCanReload = () => !(mode === 'edit' && formDirty);
+
 
     // Leaving the page with an unsaved form: the browser asks first.
     window.addEventListener('beforeunload', (event) => {

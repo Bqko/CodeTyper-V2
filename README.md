@@ -54,14 +54,72 @@ from loading.
 | `appearance.js` | Appearance options, unlocks, and avatar rendering |
 | `theme.js` | Light/dark mode |
 | `style.css` | Shared site layout, components, and themes |
+| `my-snippets.html` | Your own private snippets: list, editor, practice link |
+| `custom-snippets.js` | Saving, checking, and limits for custom snippets |
+| `cloud-sync.js` | Optional Google sign-in and cloud save (Firebase) |
+| `firebase-config.js` | Your Firebase project settings (placeholders until set up) |
+| `firestore.rules` | Security rules to publish in Firebase |
 | `images/` | Image assets |
 
 ## Progress and accounts
 
-Progress and preferences are currently saved in the browser's `localStorage`.
-The profile backup code can be used to move that data between browsers or
-devices. There is no server-side database, account system, or Google sign-in
-currently; progress does not automatically sync between devices.
+Progress and preferences are saved in the browser's `localStorage`, which is
+the working copy and keeps everything working offline. The profile backup code
+moves that data between browsers by hand.
+
+Optionally, players can **sign in with Google** on the Profile page to sync
+their progress, settings, avatar, and custom snippets across devices. This is
+off until you complete the setup below.
+
+## Cloud save (optional)
+
+Cloud save uses Firebase (Google sign-in + one Firestore document per player,
+`users/{uid}`). It needs no server of your own. Players who never sign in are
+unaffected, and the Firebase library is only downloaded for people who have
+signed in (and on the Profile page).
+
+### Setup (about 10 minutes)
+
+1. Go to the [Firebase console](https://console.firebase.google.com), create a
+   project, and add a **Web app** (the `</>` icon). Copy the config values.
+2. **Authentication > Sign-in method:** enable **Google**.
+3. **Authentication > Settings > Authorized domains:** add the domain you
+   deploy to (for example `yourname.github.io` or `yourapp.onrender.com`).
+   `localhost` is already allowed.
+4. **Firestore Database:** create a database (production mode), then open the
+   **Rules** tab, paste the contents of `firestore.rules`, and **Publish**.
+5. Put your values in `firebase-config.js` (`apiKey`, `authDomain`,
+   `projectId`, `appId`). These are not secrets; the Firestore rules are what
+   protect each player's data.
+6. Deploy. The Profile page now shows **Sign in with Google**.
+
+Before publishing to the public, add a short privacy policy and fill in the
+OAuth consent screen (Google Cloud console) with your app name and support email.
+
+### How syncing works
+
+- The saved bundle is the same one the backup code uses (`BACKUP_KEYS` in
+  `progress.js`), stored as one document per player. Only the bundle, a revision
+  number, and a timestamp are stored. The email address is not saved.
+- Each browser remembers the cloud revision and a fingerprint of its own data at
+  the last sync. That tells it who changed: only this browser (upload), only
+  the cloud (download), or both / first sign-in (merge).
+- Merging never loses progress: numbers keep the higher value (XP, runs, best
+  WPM, plays), records keep the best WPM and fastest time, achievements and
+  studied lists are combined, and custom snippets from both sides are kept.
+  Settings use the cloud copy.
+- Every write is a transaction, and the rules require the revision to go up by
+  exactly one, so two devices cannot silently overwrite each other.
+- Changes are uploaded within a few seconds. A page reloads once to show newer
+  cloud data, except while typing practice or an unsaved snippet form is open.
+- If a different account signs in on a browser that holds someone else's
+  progress, the player is asked whether to add it or replace it.
+- **Sign out and clear this device** uploads first, then removes local progress
+  (for shared computers).
+
+Limits: XP merges use the higher value, so XP earned separately on two devices
+before their first sync is not added together. Progress is still trusted from
+the browser, so this is not tamper-proof and should not feed a public leaderboard.
 
 ## Deployment
 
@@ -76,3 +134,4 @@ the shared JavaScript files, the stylesheet, and the `images/` directory.
 - Vanilla JavaScript
 - JSON snippet data
 - Browser `localStorage` for local progress and preferences
+- Firebase Authentication and Firestore (optional cloud save)

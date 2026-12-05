@@ -98,13 +98,32 @@
     </section>
 
 
+    <!-- ==================== CLOUD SAVE ==================== -->
+    <section class="home-section profile-section" id="cloud-section">
+      <h2 class="section-title">Cloud save</h2>
+      <p class="section-sub" id="cloud-sub">
+        Sign in with Google to keep your progress, settings, avatar and
+        snippets safe and use them on any device. Without signing in,
+        everything still works and stays in this browser only.
+      </p>
+
+      <div class="cloud-panel" id="cloud-panel" aria-live="polite"></div>
+
+      <p class="cloud-note">
+        Only your CodeType save is stored, tied to your Google account.
+        Your Google password is never shared with CodeType, and your email
+        address is not saved.
+      </p>
+    </section>
+
+
     <!-- ==================== BACKUP ==================== -->
     <section class="home-section profile-section">
       <h2 class="section-title">Backup</h2>
       <p class="section-sub">
-        Your progress is saved in this browser only. Create a backup code to
-        keep it safe or to move it to another browser or device. The backup
-        also carries your user ID.
+        Without cloud save, your progress is saved in this browser only.
+        Create a backup code to keep it safe or to move it to another
+        browser or device. The backup also carries your user ID.
       </p>
 
       <div class="backup">
@@ -132,6 +151,8 @@
   <script src="snippet-tools.js"></script>
   <script src="custom-snippets.js"></script>
   <script src="progress.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="cloud-sync.js"></script>
   <script>
     /* ==========================================================
        PROFILE PAGE
@@ -403,7 +424,136 @@
 
 
     /* ==========================================================
-       6. START
+       6. CLOUD SAVE
+       The sign-in and sync work is done by cloud-sync.js (CloudSync).
+       This only draws the panel and reacts to its buttons.
+       ========================================================== */
+
+    /* "just now", "5 min ago", ... */
+    function timeAgo(time) {
+      const seconds = Math.max(0, Math.round((Date.now() - time) / 1000));
+
+      if (seconds < 45) return 'just now';
+      if (seconds < 3600) return Math.round(seconds / 60) + ' min ago';
+      if (seconds < 86400) return Math.round(seconds / 3600) + ' h ago';
+
+      return Math.round(seconds / 86400) + ' days ago';
+    }
+
+
+    function renderCloud(state) {
+      const panel = $('cloud-panel');
+
+      panel.innerHTML = '';
+
+      if (state.status === 'unconfigured') {
+        panel.appendChild(makeElement(
+          'p',
+          'backup-message',
+          'Cloud save is not set up on this site yet.'
+        ));
+        return;
+      }
+
+      if (state.status === 'loading') {
+        panel.appendChild(makeElement('p', 'backup-message', 'Connecting…'));
+        return;
+      }
+
+      if (!state.user) {
+        const actions = makeElement('div', 'backup-actions');
+        const signIn = makeElement('button', 'btn-primary', 'Sign in with Google');
+
+        signIn.type = 'button';
+        signIn.addEventListener('click', () => CloudSync.signIn());
+        actions.appendChild(signIn);
+        panel.appendChild(actions);
+
+        panel.appendChild(makeElement(
+          'p',
+          'backup-message' + (state.message ? ' error' : ''),
+          state.message
+        ));
+        return;
+      }
+
+      // Signed in: who, how it is going, and the buttons.
+      const account = makeElement('div', 'cloud-account');
+
+      if (state.user.photo) {
+        const photo = makeElement('img', 'cloud-photo');
+
+        photo.alt = '';
+        photo.width = 44;
+        photo.height = 44;
+        photo.referrerPolicy = 'no-referrer';
+        photo.src = state.user.photo;
+        account.appendChild(photo);
+      }
+
+      const who = makeElement('div', 'cloud-who');
+
+      who.append(
+        makeElement('strong', 'cloud-name', state.user.name),
+        makeElement('span', 'cloud-email', state.user.email)
+      );
+      account.appendChild(who);
+      panel.appendChild(account);
+
+      let status = '';
+
+      if (state.status === 'syncing') {
+        status = 'Syncing…';
+      } else if (state.status === 'error') {
+        status = state.message;
+      } else if (state.lastSynced) {
+        status = '☁️ Saved to the cloud · ' + timeAgo(state.lastSynced);
+      } else {
+        status = '☁️ Signed in';
+      }
+
+      panel.appendChild(makeElement(
+        'p',
+        'backup-message' + (state.status === 'error' ? ' error' : ''),
+        status
+      ));
+
+      const actions = makeElement('div', 'backup-actions');
+      const syncNow = makeElement('button', 'btn-secondary', 'Sync now');
+      const signOut = makeElement('button', 'btn-secondary', 'Sign out');
+      const clear = makeElement('button', 'btn-secondary', 'Sign out and clear this device');
+
+      [syncNow, signOut, clear].forEach((button) => { button.type = 'button'; });
+      syncNow.disabled = state.status === 'syncing';
+
+      syncNow.addEventListener('click', () => CloudSync.syncNow());
+      signOut.addEventListener('click', () => CloudSync.signOut(false));
+
+      clear.addEventListener('click', () => {
+        if (!window.confirm(
+          'This removes your progress from THIS browser. It stays in your cloud save ' +
+          'and comes back when you sign in again. Continue?'
+        )) return;
+
+        CloudSync.signOut(true);
+      });
+
+      actions.append(syncNow, signOut, clear);
+      panel.appendChild(actions);
+    }
+
+
+    if (typeof CloudSync !== 'undefined') {
+      CloudSync.subscribe(renderCloud);
+      CloudSync.preload();                          // so the sign-in button is ready
+      setInterval(() => renderCloud(CloudSync.getState()), 30000);   // keeps "5 min ago" fresh
+    } else {
+      $('cloud-section').hidden = true;
+    }
+
+
+    /* ==========================================================
+       7. START
        ========================================================== */
 
     renderRules();

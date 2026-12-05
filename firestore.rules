@@ -1,0 +1,42 @@
+// Firestore security rules for CodeType's cloud save.
+// Paste these into Firebase console > Firestore Database > Rules > Publish.
+//
+// Each player has ONE document, users/{their Google account id}.
+// Only that signed-in player can read or write it, and only in the
+// exact shape cloud-sync.js uses. Nothing else in the database is reachable.
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      // First save: revision 1.
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'data', 'rev', 'updatedAt'])
+        && request.resource.data.v == 1
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 250000
+        && request.resource.data.rev == 1
+        && request.resource.data.updatedAt == request.time;
+
+      // Later saves: the revision must go up by exactly one.
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'data', 'rev', 'updatedAt'])
+        && request.resource.data.v == 1
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 250000
+        && request.resource.data.rev == resource.data.rev + 1
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

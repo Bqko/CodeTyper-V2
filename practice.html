@@ -250,6 +250,12 @@
   <script src="snippet-tools.js"></script>
   <script src="custom-snippets.js"></script>
   <script src="progress.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="cloud-sync.js"></script>
+  <script>
+    // Cloud save may update progress, but never reloads this page while you type.
+    window.cloudSyncCanReload = function () { return false; };
+  </script>
   <script>
     /* ==========================================================
        REQUIRED FILES
