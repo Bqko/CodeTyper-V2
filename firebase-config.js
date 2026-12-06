@@ -24,5 +24,5 @@ window.CODETYPER_FIREBASE = {
   // Firebase console > Realtime Database > Data. If your database is in the
   // US it is exactly the line below; databases in other regions look like
   // https://codetyperv2-default-rtdb.europe-west1.firebasedatabase.app
-  databaseURL: 'https://codetyperv2-default-rtdb.firebaseio.com'
+  databaseURL: 'https://codetyperv2-default-rtdb.asia-southeast1.firebasedatabase.app/'
 };
