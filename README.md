@@ -142,8 +142,8 @@ the browser, so this is not tamper-proof and should not feed a public leaderboar
 
 1. Firebase console > **Realtime Database > Create database**. Pick a region
    and start in **locked mode**.
-2. Open its **Rules** tab, paste the contents of `database.rules.json`, and
-   **Publish**.
+2. Open its **Rules** tab, paste the contents of `database.rules.json`
+   (replace everything, about 22 KB), and **Publish**.
 3. Copy the database address shown at the top of the **Data** tab into
    `databaseURL` in `firebase-config.js` (US databases use the default
    `https://<project>-default-rtdb.firebaseio.com`; other regions look different).
@@ -156,13 +156,16 @@ the browser, so this is not tamper-proof and should not feed a public leaderboar
   (only players inside can read them, and the id is a long random string that
   only the invitation link contains).
 - Each lobby holds the snippet id, the `players`, a `startAt` time, and each
-  player's `progress`. Progress is sent about 4 times a second, so everybody
+  player's `progress`. Players sit in numbered **seats** (`players/0` to
+  `players/9`). Realtime Database rules cannot count children, so the limit of
+  10 is built into the data: the rules only accept seats 0 to 9, and a player
+  can only take a free seat (and only one). Progress is sent about 4 times a second, so everybody
   sees live lanes.
 - The countdown is a server time. The first player to notice 2 players writes
   `startAt` (the database lets only one succeed). If players leave and fewer
   than 2 remain, it is cancelled. After `startAt` the rules refuse new players,
-  so the lock does not depend on anyone's browser. The 10-player limit is also
-  enforced by the rules.
+  so the lock does not depend on anyone's browser. "At least 2 players" for the
+  countdown means two seats are occupied.
 - The finishing time is a server timestamp, so the ranking cannot be faked by
   changing a computer's clock. Players who close the tab before the race starts
   are removed automatically.

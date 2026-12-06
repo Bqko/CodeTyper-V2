@@ -21,8 +21,8 @@
      privateLobbies/{id}  only the players inside can read it, and the id is
                           a long random string that only the link contains
        createdAt, snippetId, startAt (set at the 2nd player)
-       players/{uid}  = { name, avatar, joinedAt }
-       progress/{uid} = { p: 0..1, w: wpm, a: accuracy, doneAt: server time }
+       players/{seat 0-9} = { uid, name, avatar, joinedAt }   (ten seats = ten players)
+       progress/{uid}     = { p: 0..1, w: wpm, a: accuracy, doneAt: server time }
 
    Needs: highlight.js, snippet-tools.js, progress.js, appearance.js,
    firebase-config.js and cloud-sync.js (sign-in and the database).
@@ -32,7 +32,8 @@
   'use strict';
 
   const MIN_PLAYERS = 2;
-  const MAX_PLAYERS = 10;           // also enforced by database.rules.json
+  const MAX_PLAYERS = 10;           // = the number of seats; also enforced by database.rules.json
+  const SEATS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   // Settings you can change. Put a script before race.js that sets
   // window.CODETYPER_RACE = { quickCountdown: 15 } to override one.
@@ -152,12 +153,27 @@
   }
 
 
+  /* The players of a lobby, in the order they joined. The database keys them by
+     seat; here every player also gets id = their account id (used for progress). */
   function sortedPlayers(data) {
-    const players = (data && data.players) || {};
+    const seats = (data && data.players) || {};
 
-    return Object.keys(players)
-      .map((id) => Object.assign({ id: id }, players[id]))
-      .sort((a, b) => (a.joinedAt - b.joinedAt) || (a.id < b.id ? -1 : 1));
+    return Object.keys(seats)
+      .map((seat) => Object.assign({}, seats[seat], { id: seats[seat].uid, seat: seat }))
+      .sort((a, b) => (a.joinedAt - b.joinedAt) || (Number(a.seat) - Number(b.seat)));
+  }
+
+
+  function shuffled(list) {
+    const copy = list.slice();
+
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+
+    return copy;
   }
 
 
@@ -333,11 +349,12 @@
 
       if (child.key === excludeId || !data || !data.players) return;
 
-      const count = Object.keys(data.players).length;
+      const taken = Object.keys(data.players);
+      const count = taken.length;
       const open = !data.startAt || data.startAt - now > JOIN_CUTOFF_MS;
 
       if (count >= 1 && count < MAX_PLAYERS && open) {
-        found.push({ id: child.key, count: count, createdAt: data.createdAt });
+        found.push({ id: child.key, count: count, createdAt: data.createdAt, taken: taken });
       }
     });
 
@@ -364,19 +381,37 @@
   }
 
 
-  /* Adds me to an existing lobby. Fails if it is full, locked, or gone. */
-  function joinNode(root, id) {
+  /* Sits me down in a lobby and returns my seat. `taken` (if known) lists the
+     seats that are occupied. The database refuses an occupied seat, a full
+     lobby, or a locked one, so we simply try the seats until one is accepted
+     (a returning player is also accepted in their own old seat). */
+  async function joinNode(root, id, taken) {
     const info = myInfo();
+    const busy = taken || [];
+    const order = shuffled(SEATS.filter((seat) => !busy.includes(seat)))
+      .concat(SEATS.filter((seat) => busy.includes(seat)));
+    let lastError = null;
 
-    return db.ref(root + '/' + id + '/players/' + uid).set({
-      name: info.name,
-      avatar: info.avatar,
-      joinedAt: firebase.database.ServerValue.TIMESTAMP
-    });
+    for (const seat of order) {
+      try {
+        await db.ref(root + '/' + id + '/players/' + seat).set({
+          uid: uid,
+          name: info.name,
+          avatar: info.avatar,
+          joinedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+
+        return seat;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    throw lastError || new Error('no-seat');
   }
 
 
-  /* Opens a new lobby with me as its first player. Returns its id. */
+  /* Opens a new lobby with me in seat 0. Returns { id, seat }. */
   async function createLobby(root, snippetId) {
     const info = myInfo();
     const ref = db.ref(root).push();
@@ -385,7 +420,8 @@
       createdAt: firebase.database.ServerValue.TIMESTAMP,
       snippetId: snippetId,
       players: {
-        [uid]: {
+        0: {
+          uid: uid,
           name: info.name,
           avatar: info.avatar,
           joinedAt: firebase.database.ServerValue.TIMESTAMP
@@ -393,7 +429,7 @@
       }
     });
 
-    return ref.key;
+    return { id: ref.key, seat: '0' };
   }
 
 
@@ -411,17 +447,18 @@
 
       for (const candidate of candidates.slice(0, 5)) {
         try {
-          await joinNode('publicLobbies', candidate.id);
-          enterLobby('publicLobbies', candidate.id);
+          const seat = await joinNode('publicLobbies', candidate.id, candidate.taken);
+
+          enterLobby('publicLobbies', candidate.id, seat);
           return;
         } catch (error) {
           // it filled up or locked a moment ago: try the next one
         }
       }
 
-      const id = await createLobby('publicLobbies', pickSnippetId(null, null));
+      const made = await createLobby('publicLobbies', pickSnippetId(null, null));
 
-      enterLobby('publicLobbies', id);
+      enterLobby('publicLobbies', made.id, made.seat);
     } catch (error) {
       console.error('Race: quick match failed', error);
       setNotice('Could not open a lobby. Please try again.', true);
@@ -453,9 +490,9 @@
         return;
       }
 
-      const id = await createLobby('privateLobbies', snippetId);
+      const made = await createLobby('privateLobbies', snippetId);
 
-      enterLobby('privateLobbies', id);
+      enterLobby('privateLobbies', made.id, made.seat);
     } catch (error) {
       console.error('Race: could not create a room', error);
       setNotice('Could not create the room. Please try again.', true);
@@ -480,8 +517,9 @@
     try {
       if (!/^[-\w]{10,40}$/.test(id)) throw new Error('bad-link');
 
-      await joinNode('privateLobbies', id);
-      enterLobby('privateLobbies', id);
+      const seat = await joinNode('privateLobbies', id);
+
+      enterLobby('privateLobbies', id, seat);
     } catch (error) {
       console.error('Race: could not join the room', error);
       clearRoomFromAddress();
@@ -506,14 +544,14 @@
      6. THE LOBBY
      ========================================================== */
 
-  function enterLobby(root, id) {
+  function enterLobby(root, id, seat) {
     const ref = db.ref(root + '/' + id);
 
-    lobby = { root: root, id: id, ref: ref, listener: null, timer: null, lastRebalance: 0, lastStartTry: 0 };
+    lobby = { root: root, id: id, seat: seat, ref: ref, listener: null, timer: null, lastRebalance: 0, lastStartTry: 0 };
     latest = null;
 
     // Closing the tab before the race removes me from the lobby.
-    ref.child('players/' + uid).onDisconnect().remove();
+    ref.child('players/' + seat).onDisconnect().remove();
 
     lobby.listener = ref.on('value', onLobbyData, onLobbyError);
     lobby.timer = setInterval(tick, 100);
@@ -550,9 +588,9 @@
     if (!old) return;
 
     try {
-      old.ref.child('players/' + uid).onDisconnect().cancel();
+      old.ref.child('players/' + old.seat).onDisconnect().cancel();
       await old.ref.child('progress/' + uid).remove();
-      await old.ref.child('players/' + uid).remove();
+      await old.ref.child('players/' + old.seat).remove();
 
       const left = await old.ref.child('players').once('value');
 
@@ -600,12 +638,14 @@
     if (!lobby) return;
 
     const data = snap.val();
+    const me = data && data.players ? sortedPlayers(data).find((player) => player.id === uid) : null;
 
-    if (!data || !data.players || !data.players[uid]) {
+    if (!me) {
       closedByOthers('The lobby was closed.');
       return;
     }
 
+    lobby.seat = me.seat;
     latest = data;
 
     const count = Object.keys(data.players).length;
@@ -684,15 +724,17 @@
       for (const other of older.slice(0, 3)) {
         if (lobby !== here) return;
 
+        let seat;
+
         try {
-          await joinNode('publicLobbies', other.id);
+          seat = await joinNode('publicLobbies', other.id, other.taken);
         } catch (error) {
           continue;
         }
 
         const old = detachLobby();
 
-        enterLobby('publicLobbies', other.id);
+        enterLobby('publicLobbies', other.id, seat);
         cleanupLobby(old);
         return;
       }
@@ -814,7 +856,7 @@
     }
 
     // From now on I stay in the lobby even if I disconnect, so my result is kept.
-    lobby.ref.child('players/' + uid).onDisconnect().cancel();
+    lobby.ref.child('players/' + lobby.seat).onDisconnect().cancel();
 
     race = {
       snippet: snippet,
