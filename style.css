@@ -4424,3 +4424,462 @@ a.practice-btn {
   font-size: 0.85rem;
   color: var(--ink-soft);
 }
+
+
+/* ==========================================================
+   21. RACE PAGE (race.html)
+   Menu, lobby, live lanes and results. The code box, stats row and
+   mistake warning reuse the practice styles (.code-wrap, .stats ...).
+   ========================================================== */
+
+.race-app {
+  text-align: left;
+}
+
+
+/* Elements here that set their own display (the menu grid, buttons...) would
+   otherwise ignore the hidden attribute that race.js uses to show and hide them. */
+.race-app [hidden] {
+  display: none !important;
+}
+
+
+.race-app h1,
+.race-app > p.sub {
+  text-align: center;
+}
+
+
+/* A line for messages ("Looking for a lobby...", errors). Empty = hidden. */
+.race-notice {
+  margin: 0 0 1.25rem;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+
+.race-notice:empty {
+  display: none;
+}
+
+
+.race-notice.error {
+  color: var(--error);
+}
+
+
+.race-card {
+  padding: 1.5rem;
+
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+
+.race-card h2 {
+  margin: 0 0 0.6rem;
+  font-family: var(--serif);
+  font-weight: 500;
+}
+
+
+.race-card p {
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+}
+
+
+.race-auth {
+  max-width: 560px;
+  margin: 0 auto 1.5rem;
+  text-align: center;
+}
+
+
+/* ---------- Menu: two cards side by side ---------- */
+
+.race-menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+
+.race-menu .race-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+
+.race-menu .race-card .btn-primary,
+.race-menu .race-card button {
+  margin-top: auto;
+}
+
+
+.race-facts {
+  margin: 0 0 1.25rem;
+  padding-left: 1.2rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+
+.race-friend-controls {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  justify-content: flex-start;
+}
+
+
+.race-name-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+
+/* ---------- Lobby ---------- */
+
+.race-lobby {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+
+.race-lobby-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+
+.race-badges {
+  display: flex;
+  gap: 0.4rem;
+}
+
+
+.race-status {
+  margin: 1rem 0;
+  padding: 1.25rem 1rem;
+
+  border: 1px dashed var(--rule);
+  border-radius: 8px;
+  text-align: center;
+}
+
+
+.race-status-big {
+  font-family: var(--serif);
+  font-size: 4rem;
+  line-height: 1;
+  color: var(--stamp);
+}
+
+
+.race-status-big.urgent {
+  color: var(--error);
+}
+
+
+.race-status-small {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+}
+
+
+.race-count {
+  margin: 0 0 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+
+.race-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+
+.race-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0.35rem 0.7rem;
+
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+
+.race-slot.me {
+  border-color: var(--stamp);
+  background: color-mix(in srgb, var(--stamp) 10%, var(--surface));
+}
+
+
+.race-slot.empty {
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+
+
+.race-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+
+  border-radius: 50%;
+}
+
+
+.race-slot-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.race-slot-tag {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: var(--stamp);
+}
+
+
+.race-invite {
+  margin: 0 0 1.25rem;
+}
+
+
+.race-invite label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+
+.race-invite-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+
+.race-invite-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+
+.race-invite p {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+
+/* ---------- The race: one lane per player ---------- */
+
+.race-lanes {
+  display: grid;
+  gap: 0.6rem;
+
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+
+.race-lane {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+
+.race-lane-body {
+  flex: 1;
+  min-width: 0;
+}
+
+
+.race-lane-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+}
+
+
+.race-lane-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.race-lane.me .race-lane-name {
+  font-weight: 600;
+}
+
+
+.race-lane-stat {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+
+.race-track {
+  height: 10px;
+
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  overflow: hidden;
+}
+
+
+.race-fill {
+  width: 0;
+  height: 100%;
+
+  border-radius: 5px;
+  background: var(--clay);
+  transition: width 0.25s linear;
+}
+
+
+.race-lane.me .race-fill {
+  background: var(--stamp);
+}
+
+
+.race-lane.done .race-fill {
+  background: var(--gold);
+}
+
+
+/* ---------- Results ---------- */
+
+.race-results {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: center;
+}
+
+
+.race-results h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+}
+
+
+.race-results-sub {
+  margin: 0.4rem 0 1.25rem;
+  color: var(--ink-soft);
+}
+
+
+.race-standings {
+  max-width: 520px;
+  margin: 0 auto 1.5rem;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+
+.race-standing {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.6rem;
+
+  border-bottom: 1px solid var(--rule);
+}
+
+
+.race-standing.me {
+  background: color-mix(in srgb, var(--stamp) 10%, transparent);
+}
+
+
+.race-place {
+  flex: none;
+  width: 2.6rem;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+
+.race-standing-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.race-standing-stats {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+
+.race-results-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+
+@media (max-width: 720px) {
+  .race-menu,
+  .race-slots {
+    grid-template-columns: 1fr;
+  }
+}

@@ -57,6 +57,8 @@ from loading.
 | `my-snippets.html` | Your own private snippets: list, editor, practice link |
 | `custom-snippets.js` | Saving, checking, and limits for custom snippets |
 | `cloud-sync.js` | Optional Google sign-in and cloud save (Firebase) |
+| `race.html` / `race.js` | Multiplayer races: quick match lobbies and private rooms |
+| `database.rules.json` | Security rules for the multiplayer Realtime Database |
 | `firebase-config.js` | Your Firebase project settings (placeholders until set up) |
 | `firestore.rules` | Security rules to publish in Firebase |
 | `images/` | Image assets |
@@ -121,6 +123,61 @@ Limits: XP merges use the higher value, so XP earned separately on two devices
 before their first sync is not added together. Progress is still trusted from
 the browser, so this is not tamper-proof and should not feed a public leaderboard.
 
+## Multiplayer races (optional)
+
+`race.html` has live races where everyone types the same snippet.
+
+- **Quick match:** you are placed in an open lobby (or a new one is opened).
+  The countdown (20 s) starts when a 2nd player arrives, and anyone can still
+  join until it reaches zero. Then the lobby is locked and the race begins.
+  2 to 10 players per race.
+- **Race with friends:** create a private room and share its link. Only people
+  with the link can join (the room cannot be listed or found), and it locks
+  after its countdown (30 s) in the same way. You can pick the language and
+  difficulty.
+- After a race you choose what is next: another quick match, or the menu.
+- Races give no XP, records, or achievements, and you need to be signed in.
+
+### Setup (after the cloud save setup above)
+
+1. Firebase console > **Realtime Database > Create database**. Pick a region
+   and start in **locked mode**.
+2. Open its **Rules** tab, paste the contents of `database.rules.json`, and
+   **Publish**.
+3. Copy the database address shown at the top of the **Data** tab into
+   `databaseURL` in `firebase-config.js` (US databases use the default
+   `https://<project>-default-rtdb.firebaseio.com`; other regions look different).
+4. Deploy. A **Race** link appears in the menu of every page.
+
+### How it works
+
+- Lobbies live in `publicLobbies/{id}` (any signed-in player can list them,
+  which is how matchmaking finds a lobby with room) and `privateLobbies/{id}`
+  (only players inside can read them, and the id is a long random string that
+  only the invitation link contains).
+- Each lobby holds the snippet id, the `players`, a `startAt` time, and each
+  player's `progress`. Progress is sent about 4 times a second, so everybody
+  sees live lanes.
+- The countdown is a server time. The first player to notice 2 players writes
+  `startAt` (the database lets only one succeed). If players leave and fewer
+  than 2 remain, it is cancelled. After `startAt` the rules refuse new players,
+  so the lock does not depend on anyone's browser. The 10-player limit is also
+  enforced by the rules.
+- The finishing time is a server timestamp, so the ranking cannot be faked by
+  changing a computer's clock. Players who close the tab before the race starts
+  are removed automatically.
+- Two players who open a lobby at the same moment are merged: the one in the
+  newer lobby moves to the older one.
+- Countdown lengths and the race time limit can be changed with
+  `window.CODETYPER_RACE = { quickCountdown: 20, friendsCountdown: 30, raceLimit: 300 }`
+  before `race.js` loads (the rules allow countdowns up to 60 s).
+
+Limits: names and avatars are shown to other players (the name is your profile
+name; "Player XXXX" if you never set one, and your email is never shared).
+Typing speed is reported by the browser, so races are for fun and not tamper
+proof. Abandoned private rooms leave a few bytes behind; public lobbies older
+than 20 minutes are cleaned up automatically.
+
 ## Deployment
 
 The current app is static and can be deployed using GitHub Pages or as a static
@@ -135,3 +192,4 @@ the shared JavaScript files, the stylesheet, and the `images/` directory.
 - JSON snippet data
 - Browser `localStorage` for local progress and preferences
 - Firebase Authentication and Firestore (optional cloud save)
+- Firebase Realtime Database (optional multiplayer races)

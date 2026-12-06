@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Race other players live: everyone types the same code snippet.">
+<title>Race — CodeTyper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="appearance.js"></script>
+</head>
+<body>
+
+  <!-- ==================== HEADER / NAVIGATION ==================== -->
+  <!-- (the profile badge is added to the links by progress.js) -->
+  <header>
+    <nav>
+      <a class="logo" href="index.html">CodeTyper</a>
+
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="practice.html">Practice</a>
+        <a href="race.html" aria-current="page">Race</a>
+        <a href="snippets.html">Snippets</a>
+        <a href="my-snippets.html">My snippets</a>
+        <a href="customize.html">Customize</a>
+        <button id="theme-toggle" class="btn-secondary">Dark Mode</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN ==================== -->
+  <main class="app race-app">
+    <h1>Race</h1>
+    <p class="sub">
+      Type the same code as other players, live. The fastest and most
+      accurate typist wins. Races give no XP or records.
+    </p>
+
+    <!-- Messages: errors, "Looking for a lobby...", and so on -->
+    <p class="race-notice" id="race-notice" role="status"></p>
+
+    <!-- ==================== SIGN IN ==================== -->
+    <!-- Shown when you are not signed in (racing needs your Google account). -->
+    <section class="race-card race-auth" id="race-auth" hidden>
+      <h2 id="auth-title">Sign in to race</h2>
+      <p id="auth-text">
+        Racing uses your Google account so every player is a real person
+        and nobody can join twice. Your email address is never shown to
+        other players.
+      </p>
+      <button type="button" id="auth-button" class="btn-primary">Sign in with Google</button>
+    </section>
+
+    <!-- ==================== MENU ==================== -->
+    <section class="race-menu" id="race-menu" hidden>
+
+      <!-- 1. Quick match -->
+      <article class="race-card">
+        <h2>Quick match</h2>
+        <p>
+          Jump straight into a lobby with other players. The countdown starts
+          when a second player arrives, and anyone can still join until it
+          reaches zero. Then the race begins.
+        </p>
+        <ul class="race-facts">
+          <li>2 to 10 players</li>
+          <li>A random snippet, the same for everyone</li>
+        </ul>
+        <button type="button" id="quick-btn" class="btn-primary">Find a match</button>
+      </article>
+
+      <!-- 2. Friends -->
+      <article class="race-card">
+        <h2>Race with friends</h2>
+        <p>
+          Create a private room and send the link. Only people with the link
+          can join, and the room locks when the countdown ends.
+        </p>
+
+        <div class="controls race-friend-controls">
+          <select id="friend-lang" aria-label="Language">
+            <option value="any">Any language</option>
+            <option value="javascript">JavaScript</option>
+            <option value="python">Python</option>
+            <option value="java">Java</option>
+            <option value="sql">SQL</option>
+          </select>
+          <select id="friend-diff" aria-label="Difficulty">
+            <option value="any">Any difficulty</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+            <option value="master">Master</option>
+          </select>
+        </div>
+
+        <button type="button" id="friends-btn" class="btn-primary">Create a private room</button>
+      </article>
+
+      <p class="race-name-note" id="race-name-note"></p>
+    </section>
+
+    <!-- ==================== LOBBY ==================== -->
+    <section class="race-lobby race-card" id="race-lobby" hidden>
+      <div class="race-lobby-head">
+        <h2 id="lobby-title">Lobby</h2>
+        <div class="race-badges" id="lobby-badges"></div>
+      </div>
+
+      <!-- "Waiting for players" or the countdown -->
+      <div class="race-status" id="lobby-status" aria-live="polite">
+        <div class="race-status-big" id="lobby-big"></div>
+        <div class="race-status-small" id="lobby-small"></div>
+      </div>
+
+      <p class="race-count" id="lobby-count"></p>
+      <ul class="race-slots" id="lobby-slots"></ul>
+
+      <!-- Private rooms: the invitation -->
+      <div class="race-invite" id="invite-box" hidden>
+        <label for="invite-link">Invitation link</label>
+        <div class="race-invite-row">
+          <input type="text" id="invite-link" readonly>
+          <button type="button" id="invite-copy" class="btn-secondary">Copy link</button>
+          <button type="button" id="invite-share" class="btn-secondary" hidden>Share</button>
+        </div>
+        <p>Only people who have this link can join.</p>
+      </div>
+
+      <div class="race-lobby-actions">
+        <button type="button" id="lobby-leave" class="btn-secondary">Leave lobby</button>
+      </div>
+    </section>
+
+    <!-- ==================== RACE ==================== -->
+    <section class="race-game" id="race-game" hidden>
+
+      <!-- One lane per player -->
+      <ul class="race-lanes" id="race-lanes" aria-label="Players"></ul>
+
+      <div class="stats">
+        <span class="stat">Time: <b id="r-time">0.0s</b></span>
+        <span class="stat">WPM: <b id="r-wpm">0</b></span>
+        <span class="stat">Accuracy: <b id="r-acc">100%</b></span>
+        <span class="stat">Errors: <b id="r-err">0</b></span>
+      </div>
+
+      <div class="code-wrap">
+        <pre class="code-display" id="race-display" tabindex="0" aria-label="Code to type"></pre>
+        <div class="mistake-alert" id="race-mistake" role="alert"></div>
+        <div class="overlay" id="race-overlay">
+          <strong>Click here to keep typing</strong>
+          <span>The race is running</span>
+        </div>
+      </div>
+
+      <!-- Appears when you finish (or time runs out) -->
+      <div class="race-results" id="race-results" hidden>
+        <h2 id="results-title"></h2>
+        <p class="race-results-sub" id="results-sub"></p>
+        <ol class="race-standings" id="results-list"></ol>
+        <div class="race-results-actions">
+          <button type="button" id="again-btn" class="btn-primary">Find another match</button>
+          <button type="button" id="menu-btn" class="btn-secondary">Back to menu</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2026 CodeType. All rights reserved.</p>
+  </footer>
+
+  <script src="theme.js"></script>
+  <script src="highlight.js"></script>
+  <script src="snippet-tools.js"></script>
+  <script src="custom-snippets.js"></script>
+  <script src="progress.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="cloud-sync.js"></script>
+  <script src="race.js"></script>
+</body>
+</html>

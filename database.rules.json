@@ -1,0 +1,129 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "publicLobbies": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "createdAt"
+      ],
+      "$lobby": {
+        ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('players').child(auth.uid).exists() && newData.child('players').numChildren() == 1 && newData.child('createdAt').val() == now && newData.child('snippetId').isString() && !newData.child('startAt').exists() && !newData.child('progress').exists()) || (data.exists() && !newData.exists() && (!data.child('players').exists() || data.child('createdAt').val() < now - 1200000)))",
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "snippetId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z]+-[a-z]+-[0-9]+$/)"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && (!newData.exists() || (root.child('publicLobbies').child($lobby).child('createdAt').exists() && (data.exists() || root.child('publicLobbies').child($lobby).child('players').numChildren() < 10) && (!root.child('publicLobbies').child($lobby).child('startAt').exists() || root.child('publicLobbies').child($lobby).child('startAt').val() > now)))",
+            ".validate": "newData.hasChildren(['name', 'avatar', 'joinedAt'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+            },
+            "avatar": {
+              ".validate": "newData.hasChildren(['hoodie', 'background', 'glow', 'accessory'])",
+              "$part": {
+                ".validate": "newData.isString() && newData.val().length <= 24"
+              }
+            },
+            "joinedAt": {
+              ".validate": "newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "startAt": {
+          ".write": "auth != null && root.child('publicLobbies').child($lobby).child('players').child(auth.uid).exists() && ((!data.exists() && newData.isNumber() && newData.val() > now && newData.val() <= now + 60000 && root.child('publicLobbies').child($lobby).child('players').numChildren() >= 2) || (data.exists() && !newData.exists() && data.val() > now && root.child('publicLobbies').child($lobby).child('players').numChildren() < 2))",
+          ".validate": "newData.isNumber()"
+        },
+        "progress": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && (!newData.exists() || (root.child('publicLobbies').child($lobby).child('players').child($uid).exists() && root.child('publicLobbies').child($lobby).child('startAt').exists() && root.child('publicLobbies').child($lobby).child('startAt').val() <= now))",
+            "p": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+            },
+            "w": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+            },
+            "a": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+            },
+            "doneAt": {
+              ".validate": "newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "privateLobbies": {
+      "$lobby": {
+        ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('players').child(auth.uid).exists() && newData.child('players').numChildren() == 1 && newData.child('createdAt').val() == now && newData.child('snippetId').isString() && !newData.child('startAt').exists() && !newData.child('progress').exists()) || (data.exists() && !newData.exists() && (!data.child('players').exists() || data.child('createdAt').val() < now - 1200000)))",
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "snippetId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z]+-[a-z]+-[0-9]+$/)"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && (!newData.exists() || (root.child('privateLobbies').child($lobby).child('createdAt').exists() && (data.exists() || root.child('privateLobbies').child($lobby).child('players').numChildren() < 10) && (!root.child('privateLobbies').child($lobby).child('startAt').exists() || root.child('privateLobbies').child($lobby).child('startAt').val() > now)))",
+            ".validate": "newData.hasChildren(['name', 'avatar', 'joinedAt'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+            },
+            "avatar": {
+              ".validate": "newData.hasChildren(['hoodie', 'background', 'glow', 'accessory'])",
+              "$part": {
+                ".validate": "newData.isString() && newData.val().length <= 24"
+              }
+            },
+            "joinedAt": {
+              ".validate": "newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "startAt": {
+          ".write": "auth != null && root.child('privateLobbies').child($lobby).child('players').child(auth.uid).exists() && ((!data.exists() && newData.isNumber() && newData.val() > now && newData.val() <= now + 60000 && root.child('privateLobbies').child($lobby).child('players').numChildren() >= 2) || (data.exists() && !newData.exists() && data.val() > now && root.child('privateLobbies').child($lobby).child('players').numChildren() < 2))",
+          ".validate": "newData.isNumber()"
+        },
+        "progress": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && (!newData.exists() || (root.child('privateLobbies').child($lobby).child('players').child($uid).exists() && root.child('privateLobbies').child($lobby).child('startAt').exists() && root.child('privateLobbies').child($lobby).child('startAt').val() <= now))",
+            "p": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+            },
+            "w": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+            },
+            "a": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+            },
+            "doneAt": {
+              ".validate": "newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        },
+        ".read": "auth != null && data.child('players').child(auth.uid).exists()"
+      }
+    }
+  }
+}

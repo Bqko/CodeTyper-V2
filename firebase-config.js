@@ -18,5 +18,11 @@ window.CODETYPER_FIREBASE = {
   apiKey: 'AIzaSyAMdIU1msSZtRpEylxyuksmusAtQzKE5KY',
   authDomain: 'codetyperv2.firebaseapp.com',
   projectId: 'codetyperv2',
-  appId: '1:364789166017:web:7f7c6e6635bcb129df8940'
+  appId: '1:364789166017:web:7f7c6e6635bcb129df8940',
+
+  // Only for multiplayer (race.html). Copy the address shown at the top of
+  // Firebase console > Realtime Database > Data. If your database is in the
+  // US it is exactly the line below; databases in other regions look like
+  // https://codetyperv2-default-rtdb.europe-west1.firebasedatabase.app
+  databaseURL: 'https://codetyperv2-default-rtdb.firebaseio.com'
 };

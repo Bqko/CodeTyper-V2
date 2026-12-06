@@ -405,6 +405,7 @@ const CloudSync = (function () {
 
   function describeUser(user) {
     return {
+      uid: user.uid,
       name: user.displayName || 'Google user',
       email: user.email || '',
       photo: user.photoURL || ''
@@ -785,8 +786,34 @@ const CloudSync = (function () {
   }
 
 
+  /* ==========================================================
+     10. FOR THE RACE PAGE (race.js)
+     Multiplayer uses the same Firebase project and the same Google
+     sign-in, plus the Realtime Database.
+     ========================================================== */
+
+  /* The Realtime Database, ready to use. Loads its part of the library on demand. */
+  async function getDatabase() {
+    if (!isConfigured()) throw new Error('Cloud save is not set up.');
+
+    const started = await start();
+
+    if (!started) throw new Error('Could not load Firebase.');
+
+    if (!firebase.database) await loadScript(SDK_URL + 'firebase-database-compat.js');
+
+    // Without a databaseURL in firebase-config.js, use the default address.
+    // (Databases outside the US have a different address: copy it from the console.)
+    const url = config.databaseURL || 'https://' + config.projectId + '-default-rtdb.firebaseio.com';
+
+    return firebase.app().database(url);
+  }
+
+
   return {
     isConfigured: isConfigured,
+    getDatabase: getDatabase,
+    getUser: function () { return auth && auth.currentUser ? describeUser(auth.currentUser) : null; },
     preload: start,
     signIn: signIn,
     signOut: signOut,
