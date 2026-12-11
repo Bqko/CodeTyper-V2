@@ -2435,6 +2435,7 @@ nav {
 .badge-medium { --badge: var(--tok-cls); }
 .badge-hard   { --badge: var(--tok-str); }
 .badge-master { --badge: var(--gold); }
+.badge-legend { --badge: var(--tok-kw); }
 
 
 /* ---------- The selected snippet (right side) ---------- */

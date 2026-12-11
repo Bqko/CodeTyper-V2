@@ -21,7 +21,7 @@ const MIN_CUSTOM_CODE = 5;         // characters (so it is worth typing)
 const MAX_CUSTOM_TITLE = 40;
 
 const CUSTOM_LANGUAGES = ['javascript', 'python', 'java', 'sql'];
-const CUSTOM_DIFFICULTIES = ['easy', 'medium', 'hard', 'master'];
+const CUSTOM_DIFFICULTIES = ['easy', 'medium', 'hard', 'master', 'legend'];
 const CUSTOM_ID_PATTERN = /^my-\d+$/;   // e.g. "my-3"
 
 

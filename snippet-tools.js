@@ -18,7 +18,8 @@ const DIFFICULTIES = [
   { id: 'easy',   label: 'Easy' },
   { id: 'medium', label: 'Medium' },
   { id: 'hard',   label: 'Hard' },
-  { id: 'master', label: 'Master' }
+  { id: 'master', label: 'Master' },
+  { id: 'legend', label: 'Legend' }
 ];
 
 

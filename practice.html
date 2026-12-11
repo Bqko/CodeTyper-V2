@@ -52,6 +52,7 @@
           <option value="medium">Medium</option>
           <option value="hard">Hard</option>
           <option value="master">Master</option>
+          <option value="legend">Legend</option>
       </select>
 
       <button id="new-snippet">Generate Snippet</button>
@@ -1835,8 +1836,8 @@
     /* ==========================================================
        8A3. ACHIEVEMENTS
        Every rank can be earned on every difficulty, and each
-       combination is its own achievement (6 ranks x 4 difficulties
-       = 24). An achievement unlocks the first time you reach that
+       combination is its own achievement (6 ranks x 5 difficulties
+       = 30). An achievement unlocks the first time you reach that
        rank on that difficulty, and a higher rank also unlocks all
        the lower ranks on the same difficulty.
 
@@ -1950,7 +1951,7 @@
         });
       });
 
-      // "Easy, Medium, Hard and Master"
+      // "Easy, Medium, Hard, Master and Legend"
       const names = DIFFICULTIES.map(d => d.label);
       const nameList = names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
 

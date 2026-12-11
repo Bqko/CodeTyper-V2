@@ -9,7 +9,7 @@ rewards as they improve.
 ## Features
 
 - Practise JavaScript, Python, Java, and SQL snippets across Easy, Medium,
-  Hard, and Master difficulties.
+  Hard, Master, and Legend difficulties.
 - Browse the snippet library, filter by language and difficulty, and read
   explanations for supported snippets.
 - Track WPM, accuracy, elapsed time, and errors while typing. Review a

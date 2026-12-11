@@ -184,7 +184,7 @@
      ========================================================== */
 
   /* A random snippet id. language / difficulty may be null (= any).
-     Master snippets are only used when asked for by name. */
+     Master and Legend snippets are only used when asked for by name. */
   function pickSnippetId(language, difficulty) {
     const pool = [];
 
@@ -192,7 +192,7 @@
       if (language && lang !== language) return;
 
       Object.keys(library[lang]).forEach((level) => {
-        if (difficulty ? level !== difficulty : level === 'master') return;
+        if (difficulty ? level !== difficulty : level === 'master' || level === 'legend') return;
 
         library[lang][level].forEach((snippet, index) => {
           pool.push(lang + '-' + level + '-' + index);

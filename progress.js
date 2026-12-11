@@ -30,7 +30,7 @@ const ACHIEVEMENT_XP = 100;     // bonus for a NEW achievement
 const STUDY_XP = 5;             // first time you read a snippet's explanation
 
 // Difficulty multiplies the XP of a run.
-const DIFFICULTY_XP = { easy: 1, medium: 1.5, hard: 2, master: 3 };
+const DIFFICULTY_XP = { easy: 1, medium: 1.5, hard: 2, master: 3, legend: 4 };
 
 // Flat bonus for the rank you reached (ids from the RANKS list).
 const RANK_XP_BONUS = {
