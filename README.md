@@ -49,6 +49,7 @@ from loading.
 | `customize.html` | Avatar and typing-appearance customization |
 | `snippets.json` | Snippet content organized by language and difficulty |
 | `highlight.js` | Syntax tokenization for code snippets |
+| `home-slider.js` | Sliding snippet preview on the home page |
 | `snippet-tools.js` | Shared snippet loading and display helpers |
 | `progress.js` | XP, levels, achievements, profile data, and backup tools |
 | `appearance.js` | Appearance options, unlocks, and avatar rendering |

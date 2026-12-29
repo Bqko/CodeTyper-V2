@@ -58,7 +58,8 @@
         </ul>
       </div>
 
-      <!-- A static preview of the practice page (decoration only). -->
+      <!-- A sliding preview of the practice page (decoration only).
+           The snippets are in home-slider.js. -->
       <div class="hero-demo" aria-hidden="true">
         <div class="stats">
           <span class="stat">Time: <b>4.2s</b></span>
@@ -67,8 +68,10 @@
           <span class="stat">Errors: <b>0</b></span>
         </div>
 
-        <pre class="code-display demo"><span class="correct">def is_even(number):
+        <div class="demo-slider">
+          <pre class="code-display demo is-active"><span class="correct">def is_even(number):
     re</span><span class="typing-caret"></span><span class="pending" data-t="kw">turn</span><span class="pending"> number % </span><span class="pending" data-t="num">2</span><span class="pending"> == </span><span class="pending" data-t="num">0</span></pre>
+        </div>
       </div>
 
     </section>
@@ -161,6 +164,8 @@
   </footer>
 
   <script src="theme.js"></script>
+  <script src="highlight.js"></script>
+  <script src="home-slider.js"></script>
   <script src="custom-snippets.js"></script>
   <script src="progress.js"></script>
   <script src="firebase-config.js"></script>

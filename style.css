@@ -3703,6 +3703,39 @@ a.btn {
 }
 
 
+/* The snippet slider (home-slider.js). All slides sit in the same grid
+   cell, so the box is as tall as the tallest one and the page never jumps. */
+.demo-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+/* Waiting slides are parked on the right, out of sight. */
+.demo-slider .code-display {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  transform: translateX(calc(100% + 1.5rem));
+}
+
+.demo-slider .code-display.is-active {
+  visibility: visible;
+  transform: translateX(0);
+}
+
+/* The old slide leaves to the left. */
+.demo-slider .code-display.is-leaving {
+  visibility: visible;
+  transform: translateX(calc(-100% - 1.5rem));
+}
+
+/* Only the two moving slides animate; the others jump back unseen. */
+.demo-slider .code-display.is-active,
+.demo-slider .code-display.is-leaving {
+  transition: transform 0.6s ease-in-out;
+}
+
+
 /* ---------- Sections below the hero ---------- */
 
 .home-section {
